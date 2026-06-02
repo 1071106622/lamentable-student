@@ -1,0 +1,1605 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alien's Learning Tool</title>
+<style>
+/* ===== RESET & BASE ===== */
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+:root {
+  --bg: #E8EAF6;
+  --text: #4a4a4a;
+  --text-light: #888;
+  --glass: rgba(255,255,255,0.25);
+  --glass-border: rgba(255,255,255,0.4);
+  --glass-shadow: 0 8px 32px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.5);
+  --glass-blur: blur(20px);
+  --radius: 18px;
+  --font: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --panel-gap: 14px;
+  /* Material 50 palette */
+  --c-math: #FFEBEE;     --c-math-d: #E57373;
+  --c-linear: #EDE7F6;  --c-linear-d: #9575CD;
+  --c-discrete: #E3F2FD; --c-discrete-d: #64B5F6;
+  --c-dsa: #E0F2F1;      --c-dsa-d: #4DB6AC;
+  --c-cpp: #FFF3E0;      --c-cpp-d: #FFB74D;
+  --c-csapp: #F3E5F5;    --c-csapp-d: #BA68C8;
+  --c-english: #E8F5E9;  --c-english-d: #81C784;
+  --c-default: #F5F5F5;  --c-default-d: #9E9E9E;
+  --c-user: rgba(255,235,238,0.7);
+  --c-ai: rgba(227,242,253,0.65);
+  --c-accent: #546e7a;
+}
+html, body { height:100%; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ===== APP LAYOUT ===== */
+#app {
+  display: flex;
+  height: 100vh;
+  width: 100vw;
+  padding: var(--panel-gap);
+  gap: var(--panel-gap);
+  position: relative;
+  z-index: 1;
+}
+
+/* ===== GLASS PANEL ===== */
+.panel {
+  background: var(--glass);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border-radius: var(--radius);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.panel-header {
+  padding: 14px 20px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  border-bottom: 1px solid rgba(0,0,0,0.05);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+.panel-header .title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.panel-header .title svg { width:18px; height:18px; opacity:0.5; }
+
+/* ===== LEFT PANEL - TREE ===== */
+#tree-panel {
+  flex: 3;
+  min-width: 0;
+}
+#tree-panel .panel-header { cursor: default; }
+#tree-container {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+  cursor: grab;
+}
+#tree-container:active { cursor: grabbing; }
+#tree-container.dragging-node { cursor: grabbing; }
+#tree-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Zoom controls */
+.zoom-controls {
+  position: absolute;
+  bottom: 14px;
+  right: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 10;
+}
+.zoom-btn {
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  border: 1px solid rgba(0,0,0,0.1);
+  background: rgba(255,255,255,0.85);
+  cursor: pointer;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  transition: background 0.15s;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.zoom-btn:hover { background: rgba(0,0,0,0.05); }
+
+/* SVG elements */
+.link {
+  stroke: #ccc;
+  stroke-width: 1.5;
+  stroke-opacity: 0.5;
+  fill: none;
+}
+.node-group { cursor: pointer; }
+.node-rect {
+  rx: 8;
+  ry: 8;
+  stroke-width: 1.5;
+  stroke-opacity: 0.4;
+}
+.node-rect-subject { filter: drop-shadow(0 2px 4px rgba(0,0,0,0.08)); }
+.node-text {
+  font-size: 12px;
+  fill: var(--text);
+  pointer-events: none;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.node-text-subject { font-weight: 700; font-size: 13px; }
+.node-text-chapter { font-weight: 600; font-size: 11.5px; }
+.node-text-concept { font-weight: 400; font-size: 11px; }
+
+/* ===== RIGHT PANEL - CHAT ===== */
+#chat-panel {
+  flex: 2;
+  min-width: 320px;
+}
+#chat-panel .panel-header button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-light);
+  padding: 4px;
+  border-radius: 6px;
+  transition: background 0.15s;
+  display: flex;
+  align-items: center;
+}
+#chat-panel .panel-header button:hover { background: rgba(0,0,0,0.05); }
+#messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+#messages::-webkit-scrollbar { width: 4px; }
+#messages::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.1); border-radius: 4px; }
+
+/* Chat bubbles */
+.msg {
+  max-width: 85%;
+  padding: 12px 16px;
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.8;
+  word-break: break-word;
+  animation: msgIn 0.2s ease-out;
+}
+@keyframes msgIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+.msg.user {
+  align-self: flex-end;
+  background: var(--c-user);
+  border-bottom-right-radius: 4px;
+}
+.msg.ai {
+  align-self: flex-start;
+  background: var(--c-ai);
+  border-bottom-left-radius: 4px;
+}
+.msg-content strong {
+  font-weight: 700;
+  font-size: 1.06em;
+  color: #333;
+}
+.msg-content p {
+  margin: 0 0 8px 0;
+}
+.msg-content p:last-child { margin-bottom: 0; }
+.msg-content .md-h4 {
+  font-size: 15px;
+  font-weight: 700;
+  color: #37474f;
+  margin: 12px 0 8px 0;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(0,0,0,0.08);
+}
+.msg-content ol, .msg-content ul {
+  margin: 6px 0 10px 0;
+  padding-left: 22px;
+}
+.msg-content li {
+  font-size: 14px;
+  line-height: 1.8;
+  margin-bottom: 3px;
+}
+.msg-content code {
+  background: rgba(0,0,0,0.06);
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-size: 13px;
+}
+/* Code / example card */
+.msg-content .code-card {
+  background: #EEF5F8;
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin: 8px 0;
+  overflow-x: auto;
+}
+.msg-content .code-card pre {
+  margin: 0;
+  font-family: 'Consolas', 'Courier New', 'Microsoft YaHei', monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #4a4a4a;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.msg-content .code-comment {
+  color: #888;
+}
+/* 举一反三 section: smaller, dark gray */
+.msg-content .extend-block {
+  font-size: 12.5px;
+}
+.msg-content .extend-block p,
+.msg-content .extend-block li {
+  color: #777;
+  margin-bottom: 4px;
+}
+.msg-content .extend-block .md-h4 {
+  font-size: 13px;
+  color: #7a7a7a;
+  border-bottom-color: rgba(0,0,0,0.04);
+}
+.msg-content .extend-block strong {
+  font-size: 1em;
+  color: #666;
+}
+.msg-content .extend-block code {
+  background: rgba(0,0,0,0.04);
+  font-size: 11.5px;
+}
+.msg .tstamp {
+  font-size: 10px;
+  color: var(--text-light);
+  margin-top: 4px;
+  text-align: right;
+}
+.msg.ai .tstamp { text-align: left; }
+
+/* Input area */
+#input-area {
+  padding: 10px 14px;
+  border-top: 1px solid rgba(0,0,0,0.05);
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+#chat-input {
+  flex: 1;
+  padding: 10px 14px;
+  border: 1px solid rgba(0,0,0,0.1);
+  border-radius: 22px;
+  font-size: 13px;
+  font-family: var(--font);
+  outline: none;
+  background: rgba(255,255,255,0.5);
+  transition: border-color 0.15s;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#chat-input:focus { border-color: var(--c-accent); }
+#send-btn {
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  border: none;
+  background: var(--c-accent);
+  color: #fff;
+  cursor: pointer;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.15s;
+  flex-shrink: 0;
+}
+#send-btn:hover { opacity: 0.85; }
+#send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* Typing indicator */
+.typing-dot {
+  display: inline-block;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--text-light);
+  margin: 0 2px;
+  animation: typingBounce 1.4s infinite ease-in-out both;
+}
+.typing-dot:nth-child(1) { animation-delay: 0s; }
+.typing-dot:nth-child(2) { animation-delay: 0.2s; }
+.typing-dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes typingBounce {
+  0%, 80%, 100% { transform: scale(0.4); opacity: 0.4; }
+  40% { transform: scale(1); opacity: 1; }
+}
+
+/* ===== FLOATING BUBBLE ===== */
+#floating-bubble {
+  display: none;
+  position: fixed;
+  z-index: 100;
+  background: rgba(255,255,255,0.95);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-radius: 14px;
+  border: 1px solid rgba(0,0,0,0.08);
+  box-shadow: 0 8px 30px rgba(0,0,0,0.1);
+  padding: 16px;
+  min-width: 220px;
+  max-width: 300px;
+  animation: bubbleIn 0.2s ease-out;
+}
+@keyframes bubbleIn {
+  from { opacity:0; transform:scale(0.9); }
+  to { opacity:1; transform:scale(1); }
+}
+#floating-bubble .bubble-title {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 10px;
+  color: var(--text);
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(0,0,0,0.06);
+}
+#floating-bubble .bubble-q {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  margin-bottom: 4px;
+  border: none;
+  border-radius: 8px;
+  background: rgba(0,0,0,0.03);
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--text);
+  font-family: var(--font);
+  transition: background 0.15s;
+}
+#floating-bubble .bubble-q:hover { background: rgba(0,0,0,0.07); }
+#floating-bubble .bubble-close {
+  position: absolute;
+  top: 8px; right: 10px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 16px;
+  color: var(--text-light);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+#floating-bubble .bubble-close:hover { background: rgba(0,0,0,0.05); }
+
+/* ===== SETTINGS MODAL ===== */
+#settings-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.2);
+  z-index: 200;
+  align-items: center;
+  justify-content: center;
+}
+#settings-overlay.show { display: flex; }
+#settings-modal {
+  background: rgba(255,255,255,0.95);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-radius: 16px;
+  padding: 24px;
+  width: 380px;
+  max-width: 90vw;
+  box-shadow: 0 16px 48px rgba(0,0,0,0.15);
+  border: 1px solid rgba(0,0,0,0.06);
+  animation: modalIn 0.2s ease-out;
+}
+@keyframes modalIn {
+  from { opacity:0; transform: translateY(-10px) scale(0.97); }
+  to { opacity:1; transform: translateY(0) scale(1); }
+}
+#settings-modal h3 {
+  font-size: 16px;
+  margin-bottom: 16px;
+  color: var(--text);
+}
+#settings-modal label {
+  display: block;
+  font-size: 12px;
+  color: var(--text-light);
+  margin-bottom: 4px;
+  margin-top: 12px;
+}
+#settings-modal input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid rgba(0,0,0,0.1);
+  border-radius: 8px;
+  font-size: 13px;
+  font-family: var(--font);
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#settings-modal input:focus { border-color: var(--c-accent); }
+#settings-modal .modal-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 18px;
+  justify-content: flex-end;
+}
+#settings-modal .modal-actions button {
+  padding: 8px 18px;
+  border-radius: 8px;
+  border: 1px solid rgba(0,0,0,0.1);
+  cursor: pointer;
+  font-size: 13px;
+  font-family: var(--font);
+  transition: background 0.15s;
+}
+#settings-modal .btn-primary {
+  background: var(--c-accent);
+  color: #fff;
+  border-color: var(--c-accent);
+}
+#settings-modal .btn-primary:hover { opacity: 0.9; }
+#settings-modal .btn-ghost { background: transparent; }
+#settings-modal .btn-ghost:hover { background: rgba(0,0,0,0.04); }
+
+/* Loading in chat */
+.ai-loading .msg-content { display: flex; align-items: center; gap: 6px; min-height: 20px; }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+  #app { flex-direction: column; }
+  #tree-panel { flex: 2; }
+  #chat-panel { flex: 1; min-width: 0; }
+}
+</style>
+</head>
+<body>
+
+<!-- ===== MAIN APP ===== -->
+<div id="app">
+
+  <!-- LEFT: Knowledge Tree -->
+  <div id="tree-panel" class="panel">
+    <div class="panel-header">
+      <span class="title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/><line x1="12" y1="8" x2="6" y2="16"/><line x1="12" y1="8" x2="18" y2="16"/></svg>
+        知识网络
+      </span>
+    </div>
+    <div id="tree-container">
+      <svg id="tree-svg" width="100%" height="100%">
+        <g id="tg">
+          <g id="links-g"></g>
+          <g id="nodes-g"></g>
+        </g>
+      </svg>
+      <div class="zoom-controls">
+        <button class="zoom-btn" id="zoom-in" title="放大">+</button>
+        <button class="zoom-btn" id="zoom-out" title="缩小">&minus;</button>
+        <button class="zoom-btn" id="zoom-reset" title="复位">&#8634;</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: Chat -->
+  <div id="chat-panel" class="panel">
+    <div class="panel-header">
+      <span class="title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        AI 学习助手
+      </span>
+      <button id="settings-btn" title="API 设置">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+      </button>
+    </div>
+    <div id="messages">
+      <div class="msg ai">
+        <div class="msg-content">你好！点击左侧知识节点查看相关问题，或直接在下方输入你的问题。我会尽力帮你解答。</div>
+        <div class="tstamp">今天</div>
+      </div>
+    </div>
+    <div id="input-area">
+      <input id="chat-input" type="text" placeholder="输入你的问题..." />
+      <button id="send-btn" title="发送">&#10140;</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===== FLOATING BUBBLE ===== -->
+<div id="floating-bubble">
+  <button class="bubble-close" id="bubble-close">&times;</button>
+  <div class="bubble-title" id="bubble-title"></div>
+  <div id="bubble-questions"></div>
+</div>
+
+<!-- ===== SETTINGS MODAL ===== -->
+<div id="settings-overlay">
+  <div id="settings-modal">
+    <h3>API 设置</h3>
+    <label>API 端点</label>
+    <input id="cfg-url" type="text" placeholder="https://api.deepseek.com/v1/chat/completions" />
+    <label>API Key</label>
+    <input id="cfg-key" type="password" placeholder="sk-..." />
+    <label>模型名称</label>
+    <input id="cfg-model" type="text" placeholder="deepseek-chat" />
+    <div class="modal-actions">
+      <button class="btn-ghost" id="cfg-cancel">取消</button>
+      <button class="btn-primary" id="cfg-save">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- D3.js -->
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<script>
+(function() {
+"use strict";
+
+// ===================== CONFIGURATION =====================
+const COLORS = {
+  '高等数学': { bg: '#FFEBEE', dark: '#E57373' },
+  '线性代数': { bg: '#EDE7F6', dark: '#9575CD' },
+  '离散数学': { bg: '#E3F2FD', dark: '#64B5F6' },
+  'DSA':     { bg: '#E0F2F1', dark: '#4DB6AC' },
+  'C/C++':   { bg: '#FFF3E0', dark: '#FFB74D' },
+  'CSAPP':   { bg: '#F3E5F5', dark: '#BA68C8' },
+  '四六级英语': { bg: '#E8F5E9', dark: '#81C784' },
+  '__default':{ bg: '#F5F5F5', dark: '#9E9E9E' }
+};
+function getColor(name) { return COLORS[name] || COLORS.__default; }
+
+// ===================== STATE =====================
+let apiConfig = {
+  url: 'https://api.deepseek.com/v1/chat/completions',
+  key: '',
+  model: 'deepseek-chat'
+};
+
+let collapsed = new Set(); // Set of node IDs that are collapsed
+let isPanning = false;
+let panStart = { x: 0, y: 0 };
+let transform = { x: 0, y: 0, k: 1 };
+let dragDist = 0; // track drag distance for click detection
+
+// ===================== COURSE DATA =====================
+function makeNode(id, name, colorKey, children) {
+  return { id, name, colorKey, children: children || [] };
+}
+function leaf(id, name) {
+  return { id, name, children: [] };
+}
+
+const DATA = [
+  {
+    id: 'math', name: '高等数学', colorKey: '高等数学', children: [
+      {
+        id: 'math-limits', name: '函数与极限', colorKey: '高等数学', children: [
+          leaf('math-limits-1', '函数的概念与性质'),
+          leaf('math-limits-2', '极限的定义与性质'),
+          leaf('math-limits-3', '无穷小与无穷大'),
+          leaf('math-limits-4', '两个重要极限')
+        ]
+      },
+      {
+        id: 'math-deriv', name: '导数与微分', colorKey: '高等数学', children: [
+          leaf('math-deriv-1', '导数的定义与几何意义'),
+          leaf('math-deriv-2', '求导法则'),
+          leaf('math-deriv-3', '高阶导数'),
+          leaf('math-deriv-4', '微分的概念与应用')
+        ]
+      },
+      {
+        id: 'math-integral', name: '积分学', colorKey: '高等数学', children: [
+          leaf('math-integral-1', '不定积分与换元法'),
+          leaf('math-integral-2', '定积分的定义与性质'),
+          leaf('math-integral-3', '牛顿-莱布尼茨公式'),
+          leaf('math-integral-4', '定积分的应用')
+        ]
+      },
+      {
+        id: 'math-series', name: '无穷级数', colorKey: '高等数学', children: [
+          leaf('math-series-1', '常数项级数的敛散性'),
+          leaf('math-series-2', '幂级数与收敛域'),
+          leaf('math-series-3', '泰勒级数展开')
+        ]
+      }
+    ]
+  },
+  {
+    id: 'linear', name: '线性代数', colorKey: '线性代数', children: [
+      {
+        id: 'linear-det', name: '行列式', colorKey: '线性代数', children: [
+          leaf('linear-det-1', '行列式的定义与性质'),
+          leaf('linear-det-2', '行列式按行展开'),
+          leaf('linear-det-3', '克拉默法则')
+        ]
+      },
+      {
+        id: 'linear-mat', name: '矩阵', colorKey: '线性代数', children: [
+          leaf('linear-mat-1', '矩阵的基本运算'),
+          leaf('linear-mat-2', '逆矩阵与伴随矩阵'),
+          leaf('linear-mat-3', '矩阵的秩'),
+          leaf('linear-mat-4', '初等变换与等价标准形')
+        ]
+      },
+      {
+        id: 'linear-vec', name: '向量空间', colorKey: '线性代数', children: [
+          leaf('linear-vec-1', '向量组的线性相关性'),
+          leaf('linear-vec-2', '基与维数'),
+          leaf('linear-vec-3', '线性方程组的解结构')
+        ]
+      },
+      {
+        id: 'linear-eigen', name: '特征值与特征向量', colorKey: '线性代数', children: [
+          leaf('linear-eigen-1', '特征值与特征向量的计算'),
+          leaf('linear-eigen-2', '矩阵的相似对角化'),
+          leaf('linear-eigen-3', '二次型与标准形')
+        ]
+      }
+    ]
+  },
+  {
+    id: 'discrete', name: '离散数学', colorKey: '离散数学', children: [
+      {
+        id: 'disc-logic', name: '数理逻辑', colorKey: '离散数学', children: [
+          leaf('disc-logic-1', '命题逻辑与真值表'),
+          leaf('disc-logic-2', '谓词逻辑'),
+          leaf('disc-logic-3', '推理规则与证明方法')
+        ]
+      },
+      {
+        id: 'disc-set', name: '集合与关系', colorKey: '离散数学', children: [
+          leaf('disc-set-1', '集合的基本运算'),
+          leaf('disc-set-2', '二元关系的性质'),
+          leaf('disc-set-3', '等价关系与偏序关系'),
+          leaf('disc-set-4', '函数的复合与逆')
+        ]
+      },
+      {
+        id: 'disc-graph', name: '图论', colorKey: '离散数学', children: [
+          leaf('disc-graph-1', '图的基本概念与表示'),
+          leaf('disc-graph-2', '欧拉图与哈密顿图'),
+          leaf('disc-graph-3', '树与生成树'),
+          leaf('disc-graph-4', '平面图与着色')
+        ]
+      }
+    ]
+  },
+  {
+    id: 'dsa', name: 'DSA', colorKey: 'DSA', children: [
+      {
+        id: 'dsa-basic', name: '基础数据结构', colorKey: 'DSA', children: [
+          leaf('dsa-basic-1', '数组与链表'),
+          leaf('dsa-basic-2', '栈与队列'),
+          leaf('dsa-basic-3', '哈希表与散列冲突')
+        ]
+      },
+      {
+        id: 'dsa-tree', name: '树与图算法', colorKey: 'DSA', children: [
+          leaf('dsa-tree-1', '二叉树的遍历'),
+          leaf('dsa-tree-2', '二叉搜索树与平衡树'),
+          leaf('dsa-tree-3', '堆与优先队列'),
+          leaf('dsa-tree-4', '图的遍历：BFS与DFS')
+        ]
+      },
+      {
+        id: 'dsa-sort', name: '排序与查找', colorKey: 'DSA', children: [
+          leaf('dsa-sort-1', '快速排序与归并排序'),
+          leaf('dsa-sort-2', '堆排序与计数排序'),
+          leaf('dsa-sort-3', '二分查找与变体')
+        ]
+      },
+      {
+        id: 'dsa-dp', name: '算法设计', colorKey: 'DSA', children: [
+          leaf('dsa-dp-1', '贪心算法的应用'),
+          leaf('dsa-dp-2', '动态规划的基本思想'),
+          leaf('dsa-dp-3', '回溯法与剪枝'),
+          leaf('dsa-dp-4', '分治策略')
+        ]
+      }
+    ]
+  },
+  {
+    id: 'cpp', name: 'C/C++', colorKey: 'C/C++', children: [
+      {
+        id: 'cpp-basic', name: '基础语法', colorKey: 'C/C++', children: [
+          leaf('cpp-basic-1', '数据类型与运算符'),
+          leaf('cpp-basic-2', '控制流与函数'),
+          leaf('cpp-basic-3', '数组与字符串')
+        ]
+      },
+      {
+        id: 'cpp-ptr', name: '指针与内存', colorKey: 'C/C++', children: [
+          leaf('cpp-ptr-1', '指针的基本操作'),
+          leaf('cpp-ptr-2', '动态内存分配'),
+          leaf('cpp-ptr-3', '指针与数组的关系'),
+          leaf('cpp-ptr-4', '智能指针（C++）')
+        ]
+      },
+      {
+        id: 'cpp-oop', name: '面向对象', colorKey: 'C/C++', children: [
+          leaf('cpp-oop-1', '类的定义与封装'),
+          leaf('cpp-oop-2', '继承与多态'),
+          leaf('cpp-oop-3', '运算符重载')
+        ]
+      },
+      {
+        id: 'cpp-stl', name: 'STL 标准库', colorKey: 'C/C++', children: [
+          leaf('cpp-stl-1', 'vector 与 list'),
+          leaf('cpp-stl-2', 'map 与 set'),
+          leaf('cpp-stl-3', '算法库与迭代器')
+        ]
+      }
+    ]
+  },
+  {
+    id: 'csapp', name: 'CSAPP', colorKey: 'CSAPP', children: [
+      {
+        id: 'csapp-data', name: '数据表示', colorKey: 'CSAPP', children: [
+          leaf('csapp-data-1', '整数的位表示'),
+          leaf('csapp-data-2', '浮点数 IEEE 754'),
+          leaf('csapp-data-3', '大小端与字节序')
+        ]
+      },
+      {
+        id: 'csapp-asm', name: '汇编与程序结构', colorKey: 'CSAPP', children: [
+          leaf('csapp-asm-1', 'x86-64 指令集基础'),
+          leaf('csapp-asm-2', '过程调用与栈帧'),
+          leaf('csapp-asm-3', '数组与结构体的访问')
+        ]
+      },
+      {
+        id: 'csapp-mem', name: '内存层次结构', colorKey: 'CSAPP', children: [
+          leaf('csapp-mem-1', '局部性原理'),
+          leaf('csapp-mem-2', '缓存组织结构'),
+          leaf('csapp-mem-3', '缓存友好代码')
+        ]
+      },
+      {
+        id: 'csapp-exc', name: '异常控制流', colorKey: 'CSAPP', children: [
+          leaf('csapp-exc-1', '异常与中断'),
+          leaf('csapp-exc-2', '进程与信号'),
+          leaf('csapp-exc-3', '系统调用')
+        ]
+      }
+    ]
+  },
+  {
+    id: 'english', name: '四六级英语', colorKey: '四六级英语', children: [
+      {
+        id: 'eng-listen', name: '听力', colorKey: '四六级英语', children: [
+          leaf('eng-listen-1', '短篇新闻听力技巧'),
+          leaf('eng-listen-2', '长对话理解策略'),
+          leaf('eng-listen-3', '听写与关键词捕捉')
+        ]
+      },
+      {
+        id: 'eng-read', name: '阅读理解', colorKey: '四六级英语', children: [
+          leaf('eng-read-1', '快速阅读与扫读技巧'),
+          leaf('eng-read-2', '长难句分析'),
+          leaf('eng-read-3', '选词填空策略')
+        ]
+      },
+      {
+        id: 'eng-write', name: '写作与翻译', colorKey: '四六级英语', children: [
+          leaf('eng-write-1', '议论文结构与模板'),
+          leaf('eng-write-2', '汉译英技巧'),
+          leaf('eng-write-3', '常见句式与连接词')
+        ]
+      },
+      {
+        id: 'eng-vocab', name: '词汇', colorKey: '四六级英语', children: [
+          leaf('eng-vocab-1', '高频词汇记忆法'),
+          leaf('eng-vocab-2', '词根词缀法'),
+          leaf('eng-vocab-3', '语境记忆策略')
+        ]
+      }
+    ]
+  }
+];
+
+// Breadth-first traversal with context
+function walkTree(tree, visit, depth, parentNode) {
+  for (const node of tree) {
+    visit(node, depth || 0, parentNode || null);
+    if (node.children && node.children.length > 0) {
+      walkTree(node.children, visit, (depth || 0) + 1, node);
+    }
+  }
+}
+
+// Build an id→node map
+function buildNodeMap(tree) {
+  const map = new Map();
+  walkTree(tree, (n) => { map.set(n.id, n); });
+  return map;
+}
+const nodeMap = buildNodeMap(DATA);
+
+// Find parent node
+function findParent(tree, nodeId) {
+  for (const n of tree) {
+    if (n.children) {
+      for (const c of n.children) { if (c.id === nodeId) return n; }
+      const r = findParent(n.children, nodeId);
+      if (r) return r;
+    }
+  }
+  return null;
+}
+
+// ===================== VISIBLE GRAPH BUILDER =====================
+function buildVisibleGraph() {
+  const nodes = [];
+  const links = [];
+
+  // Build map of all node objects
+  const allNodes = {};
+  walkTree(DATA, (n, d, p) => {
+    allNodes[n.id] = {
+      id: n.id,
+      name: n.name,
+      colorKey: n.colorKey,
+      depth: d,
+      parentId: p ? p.id : null,
+      isLeaf: !n.children || n.children.length === 0,
+      hasChildren: !!(n.children && n.children.length > 0)
+    };
+  });
+
+  // Traverse, respecting collapsed state
+  function traverse(node, parentNodeData) {
+    if (!node) return;
+    const nd = allNodes[node.id];
+    if (!nd) return;
+    nd._parentName = parentNodeData ? parentNodeData.name : null;
+    nodes.push(nd);
+    if (parentNodeData) {
+      links.push({ source: parentNodeData.id, target: nd.id });
+    }
+    if (nd.hasChildren && !collapsed.has(nd.id)) {
+      const dataNode = nodeMap.get(nd.id);
+      if (dataNode && dataNode.children) {
+        for (const child of dataNode.children) {
+          traverse(child, nd);
+        }
+      }
+    }
+  }
+
+  for (const subj of DATA) {
+    traverse(subj, null);
+  }
+
+  return { nodes, links };
+}
+
+// ===================== FLOATING BUBBLE =====================
+function getQuestions(node) {
+  const parent = node._parentName || '';
+  const name = node.name;
+  return [
+    `请详细讲解"${name}"的概念和核心内容`,
+    `"${name}"有哪些重要的定理或性质？`,
+    parent ? `"${name}"在${parent}中如何应用？能举例说明吗？` : `能给我一个关于"${name}"的例题吗？`
+  ];
+}
+
+function showBubble(node, sourceEvent) {
+  const bubble = document.getElementById('floating-bubble');
+  const titleEl = document.getElementById('bubble-title');
+  const qsEl = document.getElementById('bubble-questions');
+
+  titleEl.textContent = node.name;
+  const questions = getQuestions(node);
+
+  qsEl.innerHTML = '';
+  for (const q of questions) {
+    const btn = document.createElement('button');
+    btn.className = 'bubble-q';
+    btn.textContent = q;
+    btn.addEventListener('click', () => {
+      hideBubble();
+      sendMessage(q);
+    });
+    qsEl.appendChild(btn);
+  }
+
+  // Position bubble near the click
+  const x = sourceEvent.clientX + 20;
+  const y = sourceEvent.clientY - 20;
+  // Keep within viewport
+  const bw = 280;
+  const bh = 220;
+  const left = Math.min(x, window.innerWidth - bw - 10);
+  const top = Math.min(y, window.innerHeight - bh - 10);
+
+  bubble.style.left = Math.max(10, left) + 'px';
+  bubble.style.top = Math.max(10, top) + 'px';
+  bubble.style.display = 'block';
+  bubble._nodeId = node.id;
+}
+
+function hideBubble() {
+  const bubble = document.getElementById('floating-bubble');
+  bubble.style.display = 'none';
+}
+
+document.getElementById('bubble-close').addEventListener('click', hideBubble);
+document.addEventListener('click', function(e) {
+  const bubble = document.getElementById('floating-bubble');
+  if (bubble.style.display !== 'block') return;
+  if (!bubble.contains(e.target) && !e.target.closest('.node-group')) {
+    hideBubble();
+  }
+});
+
+// ===================== D3 FORCE GRAPH =====================
+const treeContainer = document.getElementById('tree-container');
+const svgEl = document.getElementById('tree-svg');
+let simulation = null;
+
+function computeNodeSize(d) {
+  if (d.depth === 0) return { w: 100, h: 34, fontSize: 13 };
+  if (d.depth === 1) return { w: 90, h: 28, fontSize: 11.5 };
+  return { w: 80, h: 24, fontSize: 11 };
+}
+
+// ============= TG ELEMENT =============
+const tgEl = document.getElementById('tg');
+
+function getCW() { return treeContainer.clientWidth || svgEl.clientWidth || 800; }
+function getCH() { return treeContainer.clientHeight || svgEl.clientHeight || 500; }
+
+function rebuildGraph() {
+  var vis = buildVisibleGraph();
+  var nodes = vis.nodes;
+  var links = vis.links;
+
+  // ---- preserve old positions ----
+  var oldPos = {};
+  d3.selectAll('.node-group').each(function(d) {
+    if (d && d.id) oldPos[d.id] = { x: d.x, y: d.y, fx: d.fx, fy: d.fy };
+  });
+
+  // ---- position new nodes ----
+  var cw = getCW(), ch = getCH();
+  var cx = cw / 2, cy = ch / 2;
+  var pending = {}; // parentId -> [children]
+
+  for (var i = 0; i < nodes.length; i++) {
+    var nd = nodes[i];
+    if (oldPos[nd.id]) {
+      nd.x = oldPos[nd.id].x;
+      nd.y = oldPos[nd.id].y;
+      nd.fx = oldPos[nd.id].fx != null ? oldPos[nd.id].fx : null;
+      nd.fy = oldPos[nd.id].fy != null ? oldPos[nd.id].fy : null;
+    } else if (nd.parentId && oldPos[nd.parentId]) {
+      if (!pending[nd.parentId]) pending[nd.parentId] = [];
+      pending[nd.parentId].push(nd);
+    }
+  }
+
+  // circle children around parents
+  Object.keys(pending).forEach(function(pid) {
+    var children = pending[pid];
+    var pp = oldPos[pid];
+    var n = children.length;
+    var r = children[0].depth === 1 ? 160 : 120;
+    for (var j = 0; j < n; j++) {
+      var a = (2 * Math.PI * j) / n + Math.random() * 0.3;
+      children[j].x = pp.x + Math.cos(a) * r;
+      children[j].y = pp.y + Math.sin(a) * r;
+    }
+  });
+
+  // circle brand-new top-level
+  var top = nodes.filter(function(d) { return d.depth === 0 && !oldPos[d.id]; });
+  for (var k = 0; k < top.length; k++) {
+    var a2 = (2 * Math.PI * k) / top.length - Math.PI / 2;
+    top[k].x = cx + Math.cos(a2) * 270;
+    top[k].y = cy + Math.sin(a2) * 230;
+  }
+
+  // ---- build link references ----
+  var linkData = [];
+  for (var li = 0; li < links.length; li++) {
+    var srcId = typeof links[li].source === 'object' ? links[li].source.id : links[li].source;
+    var tgtId = typeof links[li].target === 'object' ? links[li].target.id : links[li].target;
+    var src = nodes.find(function(n) { return n.id === srcId; });
+    var tgt = nodes.find(function(n) { return n.id === tgtId; });
+    if (src && tgt) linkData.push({ source: src, target: tgt });
+  }
+
+  // ---- stop old ----
+  if (simulation) { simulation.stop(); simulation = null; }
+
+  // ---- force simulation ----
+  simulation = d3.forceSimulation(nodes)
+    .force('link', d3.forceLink(linkData).id(function(d) { return d.id; })
+      .distance(function(d) { return d.source.depth === 0 ? 180 : d.source.depth === 1 ? 120 : 80; })
+      .strength(1.5))
+    .force('charge', d3.forceManyBody()
+      .strength(function(d) { return d.depth === 0 ? -800 : d.depth === 1 ? -500 : -280; }))
+    .force('collide', d3.forceCollide()
+      .radius(function(d) { return d.depth === 0 ? 72 : d.depth === 1 ? 58 : 48; })
+      .strength(2))
+    .force('x', d3.forceX(cx).strength(0.02))
+    .force('y', d3.forceY(cy).strength(0.02))
+    .alphaDecay(0.015);
+
+  // ---- render links ----
+  var lg = d3.select('#links-g');
+  lg.selectAll('line').remove();
+  var linkSel = lg.selectAll('line')
+    .data(linkData, function(d) { return d.source.id + '-' + d.target.id; })
+    .join('line')
+    .attr('class', 'link');
+
+  // ---- render nodes ----
+  var ng = d3.select('#nodes-g');
+  ng.selectAll('g').remove();
+  var groups = ng.selectAll('g')
+    .data(nodes, function(d) { return d.id; })
+    .join('g')
+    .attr('class', 'node-group')
+    .attr('data-id', function(d) { return d.id; })
+    .attr('cursor', 'pointer');
+
+  groups.append('rect')
+    .attr('class', function(d) { return d.depth === 0 ? 'node-rect node-rect-subject' : 'node-rect'; })
+    .attr('width', function(d) { return computeNodeSize(d).w; })
+    .attr('height', function(d) { return computeNodeSize(d).h; })
+    .attr('x', function(d) { return -computeNodeSize(d).w / 2; })
+    .attr('y', function(d) { return -computeNodeSize(d).h / 2; })
+    .attr('fill', function(d) { var c = getColor(d.colorKey); return c.bg; })
+    .attr('stroke', function(d) {
+      var c = getColor(d.colorKey);
+      return d.depth === 0 ? c.dark : (d.hasChildren && !collapsed.has(d.id) ? c.dark : 'transparent');
+    })
+    .attr('stroke-width', function(d) { return d.depth === 0 ? 2 : 1; });
+
+  groups.append('text')
+    .attr('class', function(d) {
+      return d.depth === 0 ? 'node-text node-text-subject' :
+             d.depth === 1 ? 'node-text node-text-chapter' : 'node-text node-text-concept';
+    })
+    .attr('text-anchor', 'middle')
+    .attr('dy', '0.35em')
+    .text(function(d) { return d.name; });
+
+  // ---- drag ----
+  var dragStartPos = null;
+  var dragH = d3.drag()
+    .on('start', function(event, d) {
+      if (!simulation) return;
+      dragDist = 0;
+      dragStartPos = { x: d.x, y: d.y };
+      simulation.alphaTarget(0.3).restart();
+      d.fx = d.x; d.fy = d.y;
+      d3.select(this).raise();
+    })
+    .on('drag', function(event, d) {
+      var se = event.sourceEvent;
+      var pt = svgEl.createSVGPoint();
+      pt.x = se.clientX; pt.y = se.clientY;
+      var ctm = svgEl.getScreenCTM();
+      var simX, simY;
+      if (ctm) {
+        var svgP = pt.matrixTransform(ctm.inverse());
+        simX = (svgP.x - transform.x) / transform.k;
+        simY = (svgP.y - transform.y) / transform.k;
+      } else {
+        simX = (event.x - transform.x) / transform.k;
+        simY = (event.y - transform.y) / transform.k;
+      }
+      d.fx = simX; d.fy = simY;
+      if (dragStartPos) dragDist = Math.hypot(simX - dragStartPos.x, simY - dragStartPos.y);
+    })
+    .on('end', function(event, d) {
+      if (!simulation) return;
+      simulation.alphaTarget(0);
+      if (dragDist < 5) {
+        dragDist = 999;
+        handleNodeClick(d, event.sourceEvent);
+        d.fx = null; d.fy = null;
+      }
+    });
+  groups.call(dragH);
+
+  groups.on('click', function(event, d) {
+    if (dragDist < 5) { dragDist = 999; handleNodeClick(d, event); }
+  });
+
+  // ---- apply current transform ----
+  applyTransform();
+
+  // ---- tick ----
+  simulation.on('tick', function() {
+    linkSel
+      .attr('x1', function(d) { return d.source.x; })
+      .attr('y1', function(d) { return d.source.y; })
+      .attr('x2', function(d) { return d.target.x; })
+      .attr('y2', function(d) { return d.target.y; });
+    groups.attr('transform', function(d) { return 'translate(' + d.x + ',' + d.y + ')'; });
+  });
+}
+
+function handleNodeClick(d, event) {
+  if (d.isLeaf) {
+    showBubble(d, event);
+  } else if (d.hasChildren) {
+    if (collapsed.has(d.id)) collapsed.delete(d.id);
+    else collapsed.add(d.id);
+    rebuildGraph();
+  }
+}
+
+function applyTransform() {
+  if (!tgEl) return;
+  tgEl.setAttribute('transform', 'translate(' + transform.x + ',' + transform.y + ') scale(' + transform.k + ')');
+}
+
+// ===================== PAN / ZOOM =====================
+svgEl.addEventListener('wheel', function(e) {
+  e.preventDefault();
+  var factor = e.deltaY > 0 ? 0.92 : 1.08;
+  var newK = Math.max(0.15, Math.min(4, transform.k * factor));
+  var rect = svgEl.getBoundingClientRect();
+  var mx = e.clientX - rect.left;
+  var my = e.clientY - rect.top;
+  transform.x = mx - (mx - transform.x) * (newK / transform.k);
+  transform.y = my - (my - transform.y) * (newK / transform.k);
+  transform.k = newK;
+  applyTransform();
+}, { passive: false });
+
+treeContainer.addEventListener('mousedown', function(e) {
+  if (e.target.closest('.node-group') || e.target.closest('.zoom-controls') || e.target.closest('button')) return;
+  if (e.button !== 0) return;
+  isPanning = true;
+  panStart.x = e.clientX - transform.x;
+  panStart.y = e.clientY - transform.y;
+  treeContainer.style.cursor = 'grabbing';
+  e.preventDefault();
+});
+
+window.addEventListener('mousemove', function(e) {
+  if (!isPanning) return;
+  transform.x = e.clientX - panStart.x;
+  transform.y = e.clientY - panStart.y;
+  applyTransform();
+});
+
+window.addEventListener('mouseup', function() {
+  if (isPanning) { isPanning = false; treeContainer.style.cursor = 'grab'; }
+});
+
+document.getElementById('zoom-in').addEventListener('click', function() {
+  transform.k = Math.min(4, transform.k * 1.2); applyTransform();
+});
+document.getElementById('zoom-out').addEventListener('click', function() {
+  transform.k = Math.max(0.15, transform.k * 0.85); applyTransform();
+});
+document.getElementById('zoom-reset').addEventListener('click', function() {
+  transform.x = 0; transform.y = 0; transform.k = 1; applyTransform();
+});
+
+// ===================== CHAT =====================
+const messagesEl = document.getElementById('messages');
+const chatInput = document.getElementById('chat-input');
+const sendBtn = document.getElementById('send-btn');
+
+function scrollToBottom() {
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+function addMessage(role, content) {
+  const div = document.createElement('div');
+  div.className = 'msg ' + role;
+  div.innerHTML = `
+    <div class="msg-content">${escapeHtml(content)}</div>
+    <div class="tstamp">${new Date().toLocaleTimeString('zh-CN', {hour:'2-digit',minute:'2-digit'})}</div>
+  `;
+  messagesEl.appendChild(div);
+  scrollToBottom();
+  return div;
+}
+
+function addAiMsgPlaceholder() {
+  const div = document.createElement('div');
+  div.className = 'msg ai ai-loading';
+  div.innerHTML = `
+    <div class="msg-content">
+      <span class="typing-dot"></span>
+      <span class="typing-dot"></span>
+      <span class="typing-dot"></span>
+    </div>
+  `;
+  messagesEl.appendChild(div);
+  scrollToBottom();
+  return div;
+}
+
+function escapeHtml(s) {
+  const div = document.createElement('div');
+  div.textContent = s;
+  return div.innerHTML;
+}
+
+function renderMarkdown(text) {
+  if (!text) return '';
+
+  // ---- Pass 1: extract fenced code blocks (``` ... ``` ) ----
+  var codeBlocks = [];
+  var noCodeText = text.replace(/```(\w*)\n([\s\S]*?)```/g, function(match, lang, content) {
+    var idx = codeBlocks.length;
+    codeBlocks.push({ lang: lang, content: content });
+    return '%%CB' + idx + '%%';
+  });
+
+  // Handle unclosed code block (during streaming)
+  var openMatch = noCodeText.match(/```(\w*)\n([\s\S]*)$/);
+  if (openMatch) {
+    var idx = codeBlocks.length;
+    codeBlocks.push({ lang: openMatch[1], content: openMatch[2] });
+    noCodeText = noCodeText.replace(/```(\w*)\n([\s\S]*)$/, '%%CB' + idx + '%%');
+  }
+
+  // ---- Pass 2: apply markdown to non-code text ----
+  var html = escapeHtml(noCodeText);
+  // Bold: **text** → <strong>text</strong>
+  html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+
+  var blocks = html.split(/\n\n+/);
+  var result = '';
+  var inList = false;
+  var listTag = '';
+
+  for (var i = 0; i < blocks.length; i++) {
+    var block = blocks[i].trim();
+    if (!block) continue;
+
+    // Check if this is a code block placeholder (already escaped, so %% becomes placeholder)
+    if (/^%%CB\d+%%$/.test(block)) {
+      if (inList) { result += '</' + listTag + '>'; inList = false; }
+      result += block;
+      continue;
+    }
+
+    // Close any open list if this block isn't a list item
+    if (inList && !/^[\d]+\.\s/.test(block) && !/^-\s/.test(block)) {
+      result += '</' + listTag + '>';
+      inList = false;
+    }
+
+    // Sub-section header
+    if (/^###\s/.test(block)) {
+      block = block.replace(/^###\s+/, '');
+      block = block.replace(/\n/g, '<br>');
+      result += '<h4 class="md-h4">' + block + '</h4>';
+      continue;
+    }
+
+    // Ordered list
+    if (/^\d+\.\s/.test(block)) {
+      if (!inList || listTag !== 'ol') {
+        if (inList) result += '</' + listTag + '>';
+        result += '<ol>';
+        inList = true; listTag = 'ol';
+      }
+      var li = block.replace(/^\d+\.\s+/, '');
+      li = li.replace(/\n/g, '<br>');
+      result += '<li>' + li + '</li>';
+      continue;
+    }
+
+    // Unordered list
+    if (/^-\s/.test(block)) {
+      if (!inList || listTag !== 'ul') {
+        if (inList) result += '</' + listTag + '>';
+        result += '<ul>';
+        inList = true; listTag = 'ul';
+      }
+      var uli = block.replace(/^-\s+/, '');
+      uli = uli.replace(/\n/g, '<br>');
+      result += '<li>' + uli + '</li>';
+      continue;
+    }
+
+    // Inline code: `text`
+    block = block.replace(/`([^`]+)`/g, '<code>$1</code>');
+
+    // Regular paragraph
+    block = block.replace(/\n/g, '<br>');
+    result += '<p>' + block + '</p>';
+  }
+
+  if (inList) result += '</' + listTag + '>';
+
+  // ---- Pass 3: substitute code blocks with formatted cards ----
+  for (var j = 0; j < codeBlocks.length; j++) {
+    var cardHtml = buildCodeCard(codeBlocks[j].content);
+    result = result.replace('%%CB' + j + '%%', cardHtml);
+  }
+
+  // ---- Pass 4: wrap 举一反三 section ----
+  var extIdx = result.indexOf('<h4 class="md-h4">举一反三</h4>');
+  if (extIdx >= 0) {
+    result = result.substring(0, extIdx) + '<div class="extend-block">' + result.substring(extIdx) + '</div>';
+  }
+
+  return result || html;
+}
+
+function buildCodeCard(raw) {
+  var lines = raw.split('\n');
+  var html = '';
+  for (var k = 0; k < lines.length; k++) {
+    var line = escapeHtml(lines[k]);
+    // Full-line comment (//  or  # )
+    if (/^\s*\/\//.test(line)) {
+      html += '<span class="code-comment">' + line + '</span>\n';
+    } else if (/^\s*#(?![a-zA-Z])/.test(line)) {
+      // Python-style # comment (not #include, #define etc.)
+      html += '<span class="code-comment">' + line + '</span>\n';
+    } else {
+      // Inline // comment
+      var inlineIdx = line.indexOf(' //');
+      if (inlineIdx > 0) {
+        html += line.substring(0, inlineIdx) + '<span class="code-comment">' + line.substring(inlineIdx) + '</span>\n';
+      } else {
+        html += line + '\n';
+      }
+    }
+  }
+  return '<div class="code-card"><pre>' + html + '</pre></div>';
+}
+
+function sendMessage(text) {
+  const msg = text || chatInput.value.trim();
+  if (!msg) return;
+  if (!text) chatInput.value = '';
+
+  // User message
+  addMessage('user', msg);
+
+  // AI placeholder
+  const aiDiv = addAiMsgPlaceholder();
+  const contentEl = aiDiv.querySelector('.msg-content');
+  const tstampEl = aiDiv.querySelector('.tstamp');
+
+  // Build conversation history
+  const history = [];
+  const allMsgs = messagesEl.querySelectorAll('.msg');
+  for (const m of allMsgs) {
+    const role = m.classList.contains('user') ? 'user' : 'assistant';
+    // Use raw markdown text if available, otherwise extract from rendered HTML
+    const raw = m.getAttribute('data-raw');
+    const text = raw || m.querySelector('.msg-content').textContent;
+    if (text && text !== '' && !m.classList.contains('ai-loading')) {
+      history.push({ role, content: text });
+    }
+  }
+
+  // System prompt
+  const messages = [
+    { role: 'system', content: '你是一位严谨而有引导性的学习导师。严格使用以下Markdown格式回答：\n\n- 用 ### 标记小标题（如 ### 核心概念、### 代码实现、### 举一反三）\n- 用 **文字** 标记所有关键概念、定义、重要结论进行加粗\n- 用数字列表（1. 2. 3.）列出步骤或要点\n- 用短横线列表（- ）列出性质、特点、注意事项\n- 所有代码、英语例句、计算过程、手写推导都放入代码块（```language 换行 内容 换行 ```）中，每一类单独一个代码块\n- 代码中添加 // 注释说明（或 # 注释）\n- 段落之间用空行分隔\n- 强调逻辑：用"因为...所以..."、"首先...其次...最后..."展开\n- 结尾必须加 ### 举一反三 小标题，提供1-2个延伸思考问题\n\n不闲聊，直接进入主题。' },
+    ...history
+  ];
+
+  // Call API
+  if (apiConfig.key && apiConfig.url) {
+    callRealApi(messages, contentEl, tstampEl, aiDiv);
+  } else {
+    // Demo mode
+    setTimeout(() => {
+      const demoResponse = getDemoResponse(msg);
+      contentEl.innerHTML = renderMarkdown(demoResponse);
+      aiDiv.setAttribute('data-raw', demoResponse);
+      tstampEl.textContent = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+      aiDiv.classList.remove('ai-loading');
+      scrollToBottom();
+    }, 600 + Math.random() * 600);
+  }
+}
+
+async function callRealApi(messages, contentEl, tstampEl, aiDiv) {
+  let fullText = '';
+  try {
+    const resp = await fetch(apiConfig.url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + apiConfig.key
+      },
+      body: JSON.stringify({
+        model: apiConfig.model,
+        messages: messages,
+        stream: true,
+        temperature: 0.7
+      })
+    });
+
+    if (!resp.ok) {
+      const errText = await resp.text();
+      throw new Error(`HTTP ${resp.status}: ${errText.slice(0, 200)}`);
+    }
+
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    var firstChunk = true;
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() || '';
+
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed || !trimmed.startsWith('data:')) continue;
+        const data = trimmed.slice(5).trim();
+        if (data === '[DONE]') continue;
+        try {
+          const json = JSON.parse(data);
+          const delta = json.choices && json.choices[0] && json.choices[0].delta;
+          if (delta && delta.content) {
+            fullText += delta.content;
+            if (firstChunk) {
+              firstChunk = false;
+              // Clear flex layout from loading state to prevent vertical text
+              contentEl.style.display = 'block';
+              contentEl.style.alignItems = '';
+              contentEl.style.gap = '';
+              aiDiv.classList.remove('ai-loading');
+            }
+            contentEl.innerHTML = renderMarkdown(fullText);
+            aiDiv.setAttribute('data-raw', fullText);
+            tstampEl.textContent = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+            scrollToBottom();
+          }
+        } catch (e) { /* skip malformed chunks */ }
+      }
+    }
+  } catch (err) {
+    console.error('API error:', err);
+    // Try non-streaming fallback
+    try {
+      const resp2 = await fetch(apiConfig.url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + apiConfig.key
+        },
+        body: JSON.stringify({
+          model: apiConfig.model,
+          messages: messages,
+          stream: false,
+          temperature: 0.7
+        })
+      });
+      if (resp2.ok) {
+        const json = await resp2.json();
+        fullText = json.choices && json.choices[0] && json.choices[0].message
+          ? json.choices[0].message.content : '';
+        contentEl.innerHTML = renderMarkdown(fullText);
+        aiDiv.setAttribute('data-raw', fullText);
+        aiDiv.classList.remove('ai-loading');
+        scrollToBottom();
+      } else {
+        throw new Error('Non-streaming fallback also failed');
+      }
+    } catch (e2) {
+      contentEl.innerHTML = renderMarkdown('抱歉，API调用失败。请检查你的API设置和网络连接。\n\n错误：' + err.message);
+      aiDiv.classList.remove('ai-loading');
+      scrollToBottom();
+    }
+  }
+
+  tstampEl.textContent = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+  if (aiDiv.classList.contains('ai-loading')) aiDiv.classList.remove('ai-loading');
+  scrollToBottom();
+}
+
+function getDemoResponse(msg) {
+  return '（**演示模式**）当前未配置API Key，以下为格式示例。\n\n### 示例回答\n\n首先，来理解 **核心概念**。知识点之间的逻辑关系是关键——**因为**每个概念都是在前一个概念的基础上建立的，**所以**掌握基础至关重要。\n\n1. **第一步**：理解定义和基本性质\n2. **第二步**：通过例题加深理解\n3. **第三步**：总结规律与常见题型\n\n- **重要性质**：记住这个定理的充要条件\n- **常见误区**：不要混淆必要条件与充分条件\n\n### 代码示例\n\n```cpp\n#include <iostream>\nusing namespace std;\n\nint main() {\n    int sum = 0;  // 初始化累加变量\n    // 计算 1 到 100 的和\n    for (int i = 1; i <= 100; i++) {\n        sum += i;\n    }\n    cout << "Sum: " << sum << endl;\n    return 0;\n}\n```\n\n```\nEnglish Example:\nThe **essence** of this theorem is that...\nWe can **infer** from the condition that...\n```\n\n### 举一反三\n\n掌握了当前内容后，可以思考：如果条件发生变化，结论是否仍然成立？试着将这个思路应用到类似的问题中。\n\n你问的是："' + msg + '"';
+}
+
+// Send button
+sendBtn.addEventListener('click', () => sendMessage());
+chatInput.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+
+// ===================== SETTINGS MODAL =====================
+const overlay = document.getElementById('settings-overlay');
+const cfgUrl = document.getElementById('cfg-url');
+const cfgKey = document.getElementById('cfg-key');
+const cfgModel = document.getElementById('cfg-model');
+
+document.getElementById('settings-btn').addEventListener('click', function() {
+  cfgUrl.value = apiConfig.url;
+  cfgKey.value = apiConfig.key;
+  cfgModel.value = apiConfig.model;
+  overlay.classList.add('show');
+});
+
+document.getElementById('cfg-cancel').addEventListener('click', function() {
+  overlay.classList.remove('show');
+});
+
+document.getElementById('cfg-save').addEventListener('click', function() {
+  apiConfig.url = cfgUrl.value.trim() || 'https://api.deepseek.com/v1/chat/completions';
+  apiConfig.key = cfgKey.value.trim();
+  apiConfig.model = cfgModel.value.trim() || 'deepseek-chat';
+  overlay.classList.remove('show');
+});
+
+overlay.addEventListener('click', function(e) {
+  if (e.target === overlay) overlay.classList.remove('show');
+});
+
+// ===================== INITIALIZATION =====================
+function init() {
+  walkTree(DATA, function(n) {
+    if (n.children && n.children.length > 0) collapsed.add(n.id);
+  });
+
+  // Set zoom-out to ensure all 7 subject nodes are visible
+  // rebuildGraph positions them around (getCW()/2, getCH()/2)
+  // with a spread of about 540x460 pixels
+  var cw = getCW(), ch = getCH();
+  var pad = 60;
+  transform.k = Math.min((cw - pad * 2) / 540, (ch - pad * 2) / 460, 0.95);
+  transform.x = cw / 2 - (cw / 2) * transform.k;
+  transform.y = ch / 2 - (ch / 2) * transform.k;
+
+  rebuildGraph();
+}
+
+init();
+
+})();
+</script>
+</body>
+</html>
