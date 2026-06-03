@@ -45,7 +45,7 @@ body {
 }
 
 /* ===== BACKGROUND — gradient composition ===== */
-.bg-base  { position:fixed; inset:0; background: linear-gradient(to bottom, #fff 20%, #EBDEC6 70%, #EBDEC6 80%, #B57743 100%); z-index:0; }
+.bg-base  { position:fixed; inset:0; background: linear-gradient(to bottom, #fff 20%, #D0AB85 100%); z-index:0; }
 .bg-dark  { position:fixed; bottom:7.2vh; right:6.2vw; width:36px; height:36px; background:#352E2A; z-index:0; }
 .bg-dot   { position:fixed; top:70vh; left:18vw; width:10px; height:10px; border-radius:50%; background:#B57743; opacity:0.5; z-index:0; }
 
@@ -75,6 +75,8 @@ body {
   gap: var(--panel-gap);
   position: relative;
   z-index: 1;
+  overflow: hidden;
+  min-height: 0;
 }
 
 /* ===== GLASS PANEL ===== */
@@ -111,7 +113,7 @@ body {
 #tree-panel {
   flex: 3;
   min-width: 0;
-  background: rgba(235,222,198,0.30);
+  background: rgba(255, 243, 224, 0.30);
 }
 #tree-panel .panel-header { cursor: default; }
 #tree-container {
@@ -156,6 +158,24 @@ body {
   -webkit-backdrop-filter: blur(8px);
 }
 .zoom-btn:hover { background: rgba(0,0,0,0.05); }
+
+/* Add-node button */
+#add-node-btn {
+  position: absolute;
+  bottom: 14px; left: 14px;
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  border: none;
+  background: var(--c-accent);
+  color: #fff;
+  font-size: 20px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  z-index: 10;
+  box-shadow: 0 2px 8px rgba(181,119,67,0.3);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+#add-node-btn:hover { transform: scale(1.08); box-shadow: 0 3px 12px rgba(181,119,67,0.4); }
 
 /* SVG elements */
 .link {
@@ -230,6 +250,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-height: 0;
 }
 #messages::-webkit-scrollbar { width: 4px; }
 #messages::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.1); border-radius: 4px; }
@@ -357,6 +378,7 @@ body {
 #input-area {
   padding: 10px 14px;
   border-top: 1px solid rgba(0,0,0,0.05);
+  border-radius: 0 0 18px 18px;
   display: flex;
   gap: 8px;
   flex-shrink: 0;
@@ -541,16 +563,575 @@ body {
 #settings-modal .btn-ghost { background: transparent; }
 #settings-modal .btn-ghost:hover { background: rgba(0,0,0,0.04); }
 
+/* ===== ADD NODE MODAL ===== */
+#add-node-overlay {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.2);
+  z-index: 200;
+  align-items: center; justify-content: center;
+}
+#add-node-overlay.show { display: flex; }
+#add-node-modal {
+  background: rgba(255,255,255,0.95);
+  backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+  border-radius: 16px; padding: 24px; width: 400px; max-width: 90vw;
+  box-shadow: 0 16px 48px rgba(0,0,0,0.15);
+  border: 1px solid rgba(0,0,0,0.06);
+  animation: modalIn 0.2s ease-out;
+}
+#add-node-modal h3 { font-size: 16px; margin-bottom: 16px; color: var(--text); }
+#add-node-modal label {
+  display: block; font-size: 12px; color: var(--text-light); margin-bottom: 4px; margin-top: 12px;
+}
+#add-node-modal input, #add-node-modal select, #add-node-modal textarea {
+  width: 100%; padding: 10px 12px;
+  border: 1px solid rgba(0,0,0,0.1);
+  border-radius: 8px; font-size: 13px; font-family: var(--font);
+  outline: none; user-select: text; -webkit-user-select: text;
+}
+#add-node-modal input:focus, #add-node-modal select:focus, #add-node-modal textarea:focus { border-color: var(--c-accent); }
+#add-node-modal textarea { resize: vertical; min-height: 60px; }
+#add-node-modal .modal-actions {
+  display: flex; gap: 8px; margin-top: 18px; justify-content: flex-end;
+}
+#add-node-modal .modal-actions button {
+  padding: 8px 18px; border-radius: 8px;
+  border: 1px solid rgba(0,0,0,0.1);
+  cursor: pointer; font-size: 13px; font-family: var(--font);
+  transition: background 0.15s;
+}
+#add-node-modal .btn-primary { background: var(--c-accent); color: #fff; border-color: var(--c-accent); }
+#add-node-modal .btn-primary:hover { opacity: 0.9; }
+#add-node-modal .btn-ghost { background: transparent; }
+#add-node-modal .btn-ghost:hover { background: rgba(0,0,0,0.04); }
+
+/* ===== CONTEXT MENU ===== */
+.ctx-item:hover { background: rgba(0,0,0,0.04); }
+.ctx-color:hover { transform: scale(1.2); outline: 2px solid var(--c-accent); outline-offset: 2px; }
+.ctx-color { transition: transform 0.12s; }
+
 /* Loading in chat */
 .msg-content { display: block; }
 .ai-loading .msg-content { display: flex; align-items: center; gap: 6px; min-height: 20px; }
 
 /* ===== RESPONSIVE ===== */
+/* ===== FLOATING RECORD BUBBLE ===== */
+#record-bubble {
+  position: fixed;
+  bottom: 130px; right: 40px;
+  z-index: 150;
+  width: 64px; height: 64px;
+  border-radius: 50%;
+  background: rgba(208, 171, 133, 0.38);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow:
+    0 4px 16px rgba(208, 171, 133, 0.12),
+    0 1px 3px rgba(53, 46, 42, 0.05);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  animation: breathe 3s ease-in-out infinite;
+  user-select: none; -webkit-user-select: none;
+}
+#record-bubble::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 25%, rgba(255,255,255,0.25) 0%, transparent 45%);
+  pointer-events: none;
+}
+#record-bubble:hover { animation-play-state: paused; transform: scale(1.04); }
+#record-bubble:active { cursor: grabbing; }
+#record-bubble.dragging { animation: none; transform: none !important; }
+#record-bubble .bubble-icon {
+  font-size: 24px; color: #fff; line-height: 1;
+  pointer-events: none;
+  text-shadow: 0 1px 3px rgba(53,46,42,0.12);
+  z-index: 1;
+  opacity: 0.9;
+}
+@keyframes breathe {
+  0%, 100% { transform: scale(1); box-shadow: 0 4px 16px rgba(208,171,133,0.12), 0 1px 3px rgba(53,46,42,0.05); }
+  50%      { transform: scale(1.07); box-shadow: 0 6px 22px rgba(208,171,133,0.20), 0 2px 5px rgba(53,46,42,0.07); }
+}
+
+/* ===== RECORD PAGE OVERLAY ===== */
+#record-overlay {
+  display: none;
+  position: fixed; inset: 0;
+  z-index: 500;
+  background: linear-gradient(to bottom, #fff 0%, #EBDEC6 100%);
+  flex-direction: column;
+  animation: pageIn 0.25s ease-out;
+}
+@keyframes pageIn { from { opacity: 0; } to { opacity: 1; } }
+#record-overlay.show { display: flex; }
+#record-page {
+  flex: 1;
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+#record-page .rp-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 24px;
+  border-bottom: 1px solid rgba(0,0,0,0.06);
+  flex-shrink: 0;
+  background: rgba(255,255,255,0.6);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+}
+#record-page .rp-header .rp-title-block {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  text-align: center;
+}
+#record-page .rp-header .rp-title-main {
+  font-size: 18px; color: var(--text); font-weight: 700;
+  margin: 0; display: block;
+}
+#record-page .rp-header .rp-title-sub {
+  font-size: 10px; color: var(--text-light);
+  text-transform: uppercase; letter-spacing: 2px;
+  font-weight: 400;
+}
+#record-page .rp-back {
+  display: flex; align-items: center; gap: 6px;
+  background: none; border: none; cursor: pointer;
+  font-size: 14px; color: var(--text); font-family: var(--font);
+  padding: 6px 12px; border-radius: 8px;
+  transition: background 0.15s;
+}
+#record-page .rp-back:hover { background: rgba(0,0,0,0.04); }
+#record-page .rp-back svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 2; fill: none; }
+#record-page .rp-header-actions {
+  display: flex; align-items: center; gap: 6px; flex-shrink: 0;
+}
+#record-page .rp-header-actions button {
+  background: none; border: 1px solid rgba(0,0,0,0.10);
+  border-radius: 6px; padding: 4px 10px;
+  font-size: 12px; color: var(--text-light);
+  cursor: pointer; font-family: var(--font);
+  transition: background 0.12s, color 0.12s;
+}
+#record-page .rp-header-actions button:hover {
+  background: rgba(0,0,0,0.04); color: var(--text);
+}
+#record-page .rp-close {
+  background: none; border: none; cursor: pointer;
+  font-size: 20px; color: var(--text-light); padding: 4px 8px; border-radius: 6px;
+}
+#record-page .rp-close:hover { background: rgba(0,0,0,0.04); }
+#record-page .rp-body {
+  flex: 1; overflow: hidden;
+  display: flex;
+}
+
+/* -- Sidebar -- */
+.rp-sidebar {
+  width: 25vw; min-width: 300px; flex-shrink: 0;
+  background: rgba(235,222,198,0.48);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border-right: 1px solid rgba(0,0,0,0.05);
+  display: flex; flex-direction: column;
+}
+.rp-sidebar-header {
+  display: flex; flex-direction: column;
+  padding: 18px 20px 12px;
+  border-bottom: 1px solid rgba(0,0,0,0.05);
+  flex-shrink: 0;
+}
+.rp-sidebar-header .rp-sidebar-title-row {
+  display: flex; align-items: center; justify-content: space-between;
+}
+.rp-sidebar-header .rp-sidebar-label {
+  font-size: 16px; font-weight: 700; color: var(--text);
+}
+.rp-sidebar-header .rp-sidebar-sub {
+  font-size: 10px; color: var(--text-light); font-weight: 400;
+  text-transform: uppercase; letter-spacing: 1.2px; margin-top: 2px;
+}
+.rp-add-nb-btn {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--c-accent); color: #fff; font-size: 18px; line-height: 1;
+  border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: opacity 0.15s;
+}
+.rp-add-nb-btn:hover { opacity: 0.85; }
+.rp-nb-list { flex: 1; overflow-y: auto; padding: 6px 8px; }
+.rp-nb-item {
+  padding: 12px 16px;
+  border-radius: 10px;
+  cursor: pointer;
+  margin-bottom: 3px;
+  transition: background 0.12s;
+  display: flex; align-items: center; gap: 10px;
+  position: relative;
+}
+.rp-nb-item:hover { background: rgba(0,0,0,0.03); }
+.rp-nb-item.active { background: rgba(208,171,133,0.25); }
+.rp-nb-item-name { font-size: 16px; color: var(--text); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-nb-item-type {
+  font-size: 11px; padding: 3px 10px; border-radius: 10px;
+  color: var(--c-accent); background: rgba(181,119,67,0.12);
+  flex-shrink: 0;
+}
+.rp-nb-item .rp-nb-delete {
+  opacity: 0; width: 20px; height: 20px; border-radius: 50%;
+  border: none; background: transparent; cursor: pointer;
+  font-size: 14px; color: var(--text-light);
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.12s; flex-shrink: 0;
+}
+.rp-nb-item:hover .rp-nb-delete { opacity: 1; }
+.rp-nb-item .rp-nb-delete:hover { background: rgba(200,50,50,0.12); color: #c0392b; }
+
+/* Create notebook form (inline in sidebar) */
+.rp-create-form {
+  padding: 12px; border-top: 1px solid rgba(0,0,0,0.06);
+  display: flex; flex-direction: column; gap: 8px;
+  flex-shrink: 0;
+}
+.rp-create-form input, .rp-create-form select {
+  width: 100%; padding: 8px 10px;
+  border: 1px solid rgba(0,0,0,0.1);
+  border-radius: 6px; font-size: 12px; font-family: var(--font);
+  outline: none; background: rgba(255,255,255,0.7);
+  box-sizing: border-box;
+}
+.rp-create-form input:focus, .rp-create-form select:focus { border-color: var(--c-accent); }
+.rp-create-form .rp-create-actions {
+  display: flex; gap: 6px;
+}
+.rp-create-form .rp-create-actions button {
+  flex: 1; padding: 6px 0; border-radius: 6px; font-size: 12px;
+  cursor: pointer; border: 1px solid rgba(0,0,0,0.1);
+  font-family: var(--font);
+}
+.rp-create-form .btn-create-confirm { background: var(--c-accent); color: #fff; border-color: var(--c-accent); }
+.rp-create-form .btn-create-cancel { background: transparent; color: var(--text-light); }
+
+/* -- Content area (right) -- */
+.rp-content {
+  flex: 1; display: flex; flex-direction: column; overflow: hidden;
+  background-color: rgba(255,255,255,0.20);
+  background-image: radial-gradient(circle, rgba(181,119,67,0.10) 1.5px, transparent 1.5px);
+  background-size: 22px 22px;
+}
+.rp-content-empty {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  color: var(--text-light); flex-direction: column; gap: 6px;
+}
+.rp-content-empty .rp-empty-sub {
+  font-size: 13px; font-style: italic;
+  font-family: Georgia, 'Times New Roman', serif;
+  opacity: 0.5; letter-spacing: 0.5px;
+}
+.rp-content-active { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.rp-content-header {
+  display: flex; align-items: center; gap: 10px;
+  padding: 14px 24px;
+  border-bottom: 1px solid rgba(0,0,0,0.05);
+  flex-shrink: 0;
+}
+.rp-content-header h3 { font-size: 18px; color: var(--text); margin: 0; }
+.rp-nb-type-badge {
+  font-size: 11px; padding: 3px 10px; border-radius: 10px;
+  color: var(--c-accent); background: rgba(181,119,67,0.12);
+}
+.rp-entries { flex: 1; overflow-y: auto; padding: 20px 24px; }
+.rp-entries-empty {
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-light); font-size: 13px; height: 100%;
+}
+.rp-entry-item {
+  display: flex; align-items: center; gap: 12px;
+  background: rgba(255,255,255,0.7);
+  border-radius: 12px; padding: 14px 16px;
+  margin-bottom: 8px;
+  border: 1px solid rgba(0,0,0,0.04);
+  cursor: pointer; transition: background 0.12s;
+}
+.rp-entry-item:hover { background: rgba(255,255,255,0.9); }
+.rp-entry-item .rp-entry-thumb {
+  width: 34px; height: 34px; border-radius: 6px;
+  background: rgba(235,222,198,0.5);
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+  font-size: 14px; color: var(--c-accent);
+}
+.rp-entry-item .rp-entry-thumb img {
+  width: 100%; height: 100%; object-fit: cover;
+}
+.rp-entry-body { flex: 1; min-width: 0; }
+.rp-entry-body .rp-entry-title {
+  font-size: 13px; font-weight: 600; color: var(--text);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.rp-entry-body .rp-entry-meta {
+  font-size: 11px; color: var(--text-light); margin-top: 2px;
+}
+.rp-entry-star {
+  width: 28px; height: 28px; border-radius: 50%;
+  border: none; background: transparent; cursor: pointer;
+  font-size: 16px; display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; transition: transform 0.15s;
+  color: #ddd;
+}
+.rp-entry-star:hover { transform: scale(1.2); }
+.rp-entry-star.starred { color: #E8A838; }
+.rp-entry-delete {
+  width: 20px; height: 20px; border-radius: 50%;
+  border: none; background: transparent; cursor: pointer;
+  font-size: 14px; color: var(--text-light);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; opacity: 0;
+  transition: opacity 0.12s;
+}
+.rp-entry-item:hover .rp-entry-delete { opacity: 1; }
+.rp-entry-delete:hover { background: rgba(200,50,50,0.12); color: #c0392b; }
+
+/* Add entry form */
+.rp-add-entry {
+  padding: 16px 24px;
+  border-top: 1px solid rgba(0,0,0,0.05);
+  border-radius: 0 0 12px 12px;
+  background: rgba(255,255,255,0.4);
+  flex-shrink: 0;
+}
+.rp-add-entry textarea {
+  width: 100%; padding: 10px 12px; box-sizing: border-box;
+  border: 1px solid rgba(0,0,0,0.1);
+  border-radius: 8px; font-size: 13px; font-family: var(--font);
+  resize: vertical; min-height: 90px; max-height: 200px; outline: none;
+  user-select: text; -webkit-user-select: text;
+  background: rgba(255,255,255,0.7);
+}
+.rp-add-entry textarea:focus { border-color: var(--c-accent); }
+.rp-add-entry-actions {
+  display: flex; gap: 8px; margin-top: 8px; align-items: center;
+}
+.rp-add-btn {
+  padding: 8px 20px; border-radius: 8px;
+  background: var(--c-accent); color: #fff;
+  border: none; cursor: pointer; font-size: 13px; font-family: var(--font);
+}
+.rp-add-btn:hover { opacity: 0.9; }
+.rp-add-btn:disabled { opacity: 0.5; cursor: default; }
+
+/* -- Entry edit modal -- */
+#entry-edit-overlay {
+  display: none;
+  position: fixed; inset: 0;
+  z-index: 600;
+  background: transparent;
+  pointer-events: none;
+}
+#entry-edit-overlay.show { display: flex; align-items: center; justify-content: center; }
+#entry-edit-overlay.show > * { pointer-events: auto; }
+#entry-edit-modal {
+  background-color: rgba(255,252,248,0.95);
+  background-image: radial-gradient(circle, rgba(181,119,67,0.08) 1.8px, transparent 1.8px);
+  background-size: 24px 24px;
+  border-radius: 18px;
+  width: 1050px; max-width: 97vw; max-height: 94vh;
+  box-shadow: 0 16px 48px rgba(0,0,0,0.12);
+  display: flex; flex-direction: column;
+  animation: modalIn 0.2s ease-out;
+  overflow: hidden;
+}
+#entry-edit-modal .em-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 20px;
+  border-bottom: 1px solid rgba(0,0,0,0.05);
+  flex-shrink: 0;
+}
+#entry-edit-modal .em-header span { font-size: 14px; font-weight: 600; color: var(--text); }
+#entry-edit-modal .em-close {
+  background: none; border: none; cursor: pointer;
+  font-size: 20px; color: var(--text-light); padding: 4px 8px; border-radius: 6px;
+}
+#entry-edit-modal .em-close:hover { background: rgba(0,0,0,0.04); }
+#entry-edit-modal .em-toolbar {
+  display: flex; align-items: center; gap: 4px;
+  padding: 8px 20px;
+  border-bottom: 1px solid rgba(0,0,0,0.04);
+  flex-shrink: 0;
+}
+#entry-edit-modal .em-toolbar button {
+  padding: 5px 10px; border-radius: 6px; font-size: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer; font-family: var(--font); color: var(--text);
+  min-width: 28px; text-align: center;
+  transition: background 0.12s;
+}
+#entry-edit-modal .em-toolbar button:hover { background: rgba(0,0,0,0.05); }
+#entry-edit-modal .em-toolbar button.em-tb-active { background: rgba(208,171,133,0.25); }
+#entry-edit-modal .em-toolbar .em-tb-sep {
+  width: 1px; height: 18px; background: rgba(0,0,0,0.08); margin: 0 4px;
+}
+#entry-edit-modal .em-toolbar .em-tb-save {
+  background: var(--c-accent); color: #fff; border-color: var(--c-accent);
+}
+#entry-edit-modal .em-toolbar .em-tb-save:hover { opacity: 0.9; }
+#entry-edit-modal .em-body {
+  flex: 1; overflow: hidden; display: flex; flex-direction: column;
+}
+#entry-edit-modal .em-editor {
+  flex: 1; padding: 24px 28px;
+  border-radius: 0 0 18px 18px;
+  font-size: 15px; font-family: var(--font);
+  background: rgba(255,255,255,0.55);
+  outline: none; line-height: 1.8;
+  user-select: text; -webkit-user-select: text;
+  overflow-y: auto;
+  min-height: 380px;
+}
+#entry-edit-modal .em-editor:empty::before {
+  content: '开始记录...';
+  color: var(--text-light);
+  pointer-events: none;
+}
+#entry-edit-modal .em-editor img {
+  max-width: 100%; border-radius: 8px; margin: 10px 0;
+  display: block;
+  cursor: pointer; position: relative;
+  transition: outline 0.1s;
+}
+#entry-edit-modal .em-editor img.em-img-selected {
+  outline: 2px dashed rgba(181,119,67,0.6); outline-offset: 3px;
+}
+#entry-edit-modal .em-editor .em-img-wrapper {
+  display: inline-block; position: relative; margin: 10px 0;
+  user-select: none; -webkit-user-select: none;
+  line-height: 0;
+}
+#entry-edit-modal .em-editor .em-img-wrapper img {
+  display: block; margin: 0; max-width: none;
+  border-radius: 8px; cursor: move;
+}
+#entry-edit-modal .em-editor .em-img-resize {
+  position: absolute; bottom: 2px; right: 2px;
+  width: 14px; height: 14px;
+  border-radius: 3px;
+  background: var(--c-accent); opacity: 0.7;
+  cursor: nwse-resize;
+  display: none; z-index: 2;
+}
+#entry-edit-modal .em-editor .em-img-wrapper.em-img-selected { outline: 2px dashed rgba(181,119,67,0.6); outline-offset: 2px; border-radius: 8px; }
+#entry-edit-modal .em-editor .em-img-wrapper.em-img-selected .em-img-resize { display: block; }
+#entry-edit-modal .em-editor .em-img-wrapper.em-img-selected:hover .em-img-resize { opacity: 1; }
+
+/* Crop overlay */
+#em-crop-overlay {
+  display: none; position: absolute; inset: 0; z-index: 10;
+  background: rgba(0,0,0,0.5);
+  flex-direction: column; align-items: center; justify-content: center;
+}
+#em-crop-overlay.show { display: flex; }
+#em-crop-overlay .em-crop-container {
+  position: relative; overflow: hidden;
+  background: #000;
+}
+#em-crop-overlay .em-crop-container img {
+  display: block; max-width: 100%; max-height: 50vh;
+}
+#em-crop-overlay .em-crop-area {
+  position: absolute; border: 2px solid #fff;
+  box-shadow: 0 0 0 9999px rgba(0,0,0,0.45);
+  cursor: move; box-sizing: border-box;
+}
+#em-crop-overlay .em-crop-area::after {
+  content: ''; position: absolute; bottom: -6px; right: -6px;
+  width: 14px; height: 14px; background: #fff; cursor: nwse-resize;
+}
+#em-crop-overlay .em-crop-actions {
+  display: flex; gap: 10px; margin-top: 12px;
+}
+#em-crop-overlay .em-crop-actions button {
+  padding: 6px 20px; border-radius: 6px; font-size: 13px;
+  border: 1px solid rgba(255,255,255,0.3); cursor: pointer;
+  font-family: var(--font); color: #fff; background: transparent;
+}
+#em-crop-overlay .em-crop-actions button:hover { background: rgba(255,255,255,0.15); }
+#em-crop-overlay .em-crop-apply { background: var(--c-accent) !important; border-color: var(--c-accent) !important; }
+
 @media (max-width: 768px) {
   #app { flex-direction: column; }
   #tree-panel { flex: 2; }
   #chat-panel { flex: 1; min-width: 0; }
+  #record-page { max-width: 95vw; }
+  #record-page .rp-body { grid-template-columns: 1fr; }
 }
+/* ===== COURSE MODE INDICATOR ===== */
+#course-mode-indicator {
+  display: none;
+  align-items: center; gap: 6px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(0,0,0,0.12);
+  background: rgba(181,119,67,0.08);
+  font-size: 12px; color: var(--text);
+  white-space: nowrap; flex-shrink: 0;
+}
+#course-mode-indicator .cm-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--c-accent);
+  flex-shrink: 0;
+}
+#course-mode-indicator .cm-name {
+  font-weight: 600; max-width: 100px;
+  overflow: hidden; text-overflow: ellipsis;
+}
+#course-mode-indicator .cm-exit {
+  margin-left: 2px; padding: 0 4px;
+  border: none; background: none;
+  cursor: pointer; color: var(--text-light);
+  font-size: 14px; line-height: 1;
+  border-radius: 50%;
+}
+#course-mode-indicator .cm-exit:hover { color: var(--text); background: rgba(0,0,0,0.06); }
+
+/* ===== HOVER TOOLTIP ON TREE NODES ===== */
+#node-tooltip {
+  display: none; position: fixed;
+  z-index: 300; pointer-events: none;
+  opacity: 0; transition: opacity 0.15s;
+}
+#node-tooltip.show {
+  display: block; opacity: 1; pointer-events: auto;
+}
+#node-tooltip .nt-inner {
+  background: rgba(255,255,255,0.92);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(0,0,0,0.08);
+  border-radius: 10px;
+  padding: 10px 14px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+  font-family: var(--font);
+  text-align: center;
+}
+#node-tooltip .nt-course {
+  font-size: 14px; font-weight: 700; color: var(--text);
+  margin-bottom: 6px;
+}
+#node-tooltip .nt-enter {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 14px;
+  border: 1px solid;
+  background: transparent;
+  font-size: 12px; font-family: var(--font);
+  cursor: pointer;
+  transition: background 0.12s;
+}
+#node-tooltip .nt-enter:hover {
+  background: rgba(0,0,0,0.04);
+}
+
 </style>
 </head>
 <body>
@@ -590,6 +1171,7 @@ body {
           <g id="nodes-g"></g>
         </g>
       </svg>
+      <button id="add-node-btn" title="添加节点">+</button>
       <div class="zoom-controls">
         <button class="zoom-btn" id="zoom-in" title="放大">+</button>
         <button class="zoom-btn" id="zoom-out" title="缩小">&minus;</button>
@@ -605,6 +1187,11 @@ body {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
         AI 学习助手
       </span>
+      <div id="course-mode-indicator">
+        <span class="cm-dot"></span>
+        <span class="cm-name"></span>
+        <button class="cm-exit" title="退出课程模式">&times;</button>
+      </div>
       <button id="settings-btn" title="API 设置">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
       </button>
@@ -621,6 +1208,14 @@ body {
     </div>
   </div>
 
+</div>
+
+<!-- ===== NODE HOVER TOOLTIP ===== -->
+<div id="node-tooltip">
+  <div class="nt-inner">
+    <div class="nt-course"></div>
+    <button class="nt-enter">切换至此课程</button>
+  </div>
 </div>
 
 <!-- ===== FLOATING BUBBLE ===== -->
@@ -643,6 +1238,151 @@ body {
     <div class="modal-actions">
       <button class="btn-ghost" id="cfg-cancel">取消</button>
       <button class="btn-primary" id="cfg-save">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== ADD NODE MODAL ===== -->
+<div id="add-node-overlay">
+  <div id="add-node-modal">
+    <h3>添加知识点</h3>
+    <label>挂载到哪个节点下</label>
+    <select id="add-parent-select">
+      <option value="__root__">作为新的根节点（学科）</option>
+    </select>
+    <label>节点名称</label>
+    <div style="display:flex;gap:8px;">
+      <input id="add-node-name" type="text" placeholder="例如：概率论与数理统计" style="flex:1;" />
+      <button id="add-node-ai-btn" class="btn-primary" style="padding:0 14px;white-space:nowrap;font-size:12px;border-radius:8px;">AI 生成子树</button>
+    </div>
+    <div id="add-node-ai-status" style="display:none;font-size:11px;color:var(--c-accent);margin-top:4px;">正在搜索...</div>
+    <label>知识点叶子（可选，每行一个）</label>
+    <textarea id="add-node-leaves" placeholder="例如：&#10;随机变量与分布&#10;数学期望与方差&#10;大数定律"></textarea>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="add-node-cancel">取消</button>
+      <button class="btn-primary" id="add-node-save">添加</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== CONTEXT MENU ===== -->
+<div id="ctx-menu" style="display:none;position:fixed;z-index:300;background:rgba(255,255,255,0.96);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-radius:10px;box-shadow:0 4px 20px rgba(0,0,0,0.12);border:1px solid rgba(0,0,0,0.06);padding:4px 0;min-width:140px;font-size:13px;">
+  <div class="ctx-item" data-action="edit" style="padding:8px 16px;cursor:pointer;color:var(--text);">✏️ 编辑名称</div>
+  <div class="ctx-item" data-action="delete" style="padding:8px 16px;cursor:pointer;color:#c0392b;">🗑 删除子树</div>
+  <div style="padding:4px 16px;font-size:11px;color:var(--text-light);border-top:1px solid rgba(0,0,0,0.05);margin-top:4px;">改节点颜色</div>
+  <div style="display:flex;gap:4px;padding:4px 16px 8px;">
+    <span class="ctx-color" data-color="#fff" style="width:22px;height:22px;border-radius:50%;background:#fff;border:1px solid rgba(0,0,0,0.15);cursor:pointer;"></span>
+    <span class="ctx-color" data-color="#EBDEC6" style="width:22px;height:22px;border-radius:50%;background:#EBDEC6;border:1px solid rgba(0,0,0,0.12);cursor:pointer;"></span>
+    <span class="ctx-color" data-color="#B57743" style="width:22px;height:22px;border-radius:50%;background:#B57743;cursor:pointer;"></span>
+    <span class="ctx-color" data-color="#352E2A" style="width:22px;height:22px;border-radius:50%;background:#352E2A;cursor:pointer;"></span>
+    <span class="ctx-color" data-color="#000" style="width:22px;height:22px;border-radius:50%;background:#000;cursor:pointer;"></span>
+  </div>
+</div>
+
+<!-- ===== RECORD BUBBLE ===== -->
+<div id="record-bubble" title="题目记录"><span class="bubble-icon">&#9998;</span></div>
+
+<!-- ===== RECORD PAGE OVERLAY ===== -->
+<div id="record-overlay">
+  <div id="record-page">
+    <div class="rp-header">
+      <button class="rp-back" id="rp-back-btn">
+        <svg viewBox="0 0 24 24"><path d="M19 12H5m7-7l-7 7 7 7"/></svg>
+        Home
+      </button>
+      <div class="rp-title-block">
+        <span class="rp-title-main">题目记录</span>
+        <span class="rp-title-sub">Problems &middot; Notes &middot; Classics</span>
+      </div>
+      <div class="rp-header-actions">
+        <button id="rp-export-btn" title="导出数据">&darr; 导出</button>
+        <button id="rp-import-btn" title="导入数据">&uarr; 导入</button>
+      </div>
+    </div>
+    <div class="rp-body">
+      <!-- Sidebar -->
+      <div class="rp-sidebar">
+        <div class="rp-sidebar-header">
+          <div class="rp-sidebar-title-row">
+            <span class="rp-sidebar-label">笔记本</span>
+            <button class="rp-add-nb-btn" id="rp-add-nb-btn" title="新建笔记本">+</button>
+          </div>
+          <span class="rp-sidebar-sub">Notebooks</span>
+        </div>
+        <div class="rp-nb-list" id="rp-nb-list"></div>
+        <div class="rp-create-form" id="rp-create-form" style="display:none;">
+          <input id="rp-create-name" type="text" placeholder="笔记本名称" maxlength="20" />
+          <select id="rp-create-type">
+            <option value="错题本">错题本</option>
+            <option value="笔记本">笔记本</option>
+            <option value="经典题型">经典题型</option>
+          </select>
+          <div class="rp-create-actions">
+            <button class="btn-create-cancel" id="rp-create-cancel">取消</button>
+            <button class="btn-create-confirm" id="rp-create-confirm">创建</button>
+          </div>
+        </div>
+      </div>
+      <!-- Content area -->
+      <div class="rp-content" id="rp-content">
+        <div class="rp-content-empty" id="rp-content-empty">
+          <span style="font-size:32px;opacity:0.3;">&#9998;</span>
+          <span class="rp-empty-sub">Open a notebook &mdash; every problem holds a lesson.</span>
+        </div>
+        <div class="rp-content-active" id="rp-content-active" style="display:none;">
+          <div class="rp-content-header">
+            <h3 id="rp-nb-title"></h3>
+            <span class="rp-nb-type-badge" id="rp-nb-type-badge"></span>
+          </div>
+          <div class="rp-entries" id="rp-entries"></div>
+          <div class="rp-add-entry">
+            <textarea id="rp-entry-text" placeholder="写点什么...（支持拖拽上传图片）"></textarea>
+            <div class="rp-add-entry-actions">
+              <label class="rp-add-btn" style="cursor:pointer;background:transparent;color:var(--text);border:1px solid rgba(0,0,0,0.1);">
+                <input type="file" accept="image/*" id="rp-img-input" style="display:none;" />
+                &#128247; 添加图片
+              </label>
+              <button class="rp-add-btn" id="rp-add-entry-btn">记录</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== ENTRY EDIT MODAL ===== -->
+<div id="entry-edit-overlay">
+  <div id="entry-edit-modal">
+    <div class="em-header">
+      <span id="em-title">编辑记录</span>
+      <button class="em-close" id="em-close-btn">&times;</button>
+    </div>
+    <div class="em-toolbar" id="em-toolbar">
+      <button id="em-tb-bold" title="粗体"><b>B</b></button>
+      <button id="em-tb-italic" title="斜体"><i>I</i></button>
+      <button id="em-tb-ul" title="下划线"><u>U</u></button>
+      <span class="em-tb-sep"></span>
+      <button id="em-tb-img" title="插入图片">&#128247; 插入</button>
+      <button id="em-tb-crop" title="裁剪选中图片" style="display:none;">&#9986; 裁剪</button>
+      <span class="em-tb-sep"></span>
+      <button id="em-tb-clear" title="清空">清空</button>
+      <span style="flex:1;"></span>
+      <button class="em-tb-save" id="em-tb-save">保存</button>
+    </div>
+    <div class="em-body">
+      <div class="em-editor" id="em-editor" contenteditable="true"></div>
+    </div>
+    <input type="file" accept="image/*" id="em-img-input" style="display:none;" />
+    <div id="em-crop-overlay">
+      <div class="em-crop-container" id="em-crop-container">
+        <img id="em-crop-img" src="" />
+        <div class="em-crop-area" id="em-crop-area"></div>
+      </div>
+      <div class="em-crop-actions">
+        <button id="em-crop-cancel">取消</button>
+        <button class="em-crop-apply" id="em-crop-apply">应用裁剪</button>
+      </div>
     </div>
   </div>
 </div>
@@ -674,6 +1414,31 @@ let apiConfig = {
   key: '',
   model: 'deepseek-chat'
 };
+
+let currentCourseMode = null; // null = general, or course name
+let tooltipTimer = null;
+
+function getCourseRootName(colorKey) {
+  // Map colorKey to display name
+  return colorKey || '';
+}
+
+function setCourseMode(courseName) {
+  currentCourseMode = courseName;
+  var indicator = document.getElementById('course-mode-indicator');
+  if (courseName) {
+    indicator.style.display = 'flex';
+    indicator.querySelector('.cm-name').textContent = courseName;
+  } else {
+    indicator.style.display = 'none';
+  }
+}
+
+function exitCourseMode() {
+  setCourseMode(null);
+}
+
+function mypad(num) { return String(num).padStart(2,'0'); }
 
 let collapsed = new Set(); // Set of node IDs that are collapsed
 let isPanning = false;
@@ -959,7 +1724,7 @@ function buildVisibleGraph() {
     allNodes[n.id] = {
       id: n.id,
       name: n.name,
-      colorKey: n.colorKey,
+      colorKey: n.colorKey || (p ? p.colorKey : undefined),
       depth: d,
       parentId: p ? p.id : null,
       isLeaf: !n.children || n.children.length === 0,
@@ -1174,7 +1939,11 @@ function rebuildGraph() {
     .attr('height', function(d) { return computeNodeSize(d).h; })
     .attr('x', function(d) { return -computeNodeSize(d).w / 2; })
     .attr('y', function(d) { return -computeNodeSize(d).h / 2; })
-    .attr('fill', function(d) { var c = getColor(d.colorKey); return c.bg; });
+    .attr('fill', function(d) {
+      var orgNode = nodeMap.get(d.id);
+      if (orgNode && orgNode.customColor) return orgNode.customColor;
+      var c = getColor(d.colorKey); return c.bg;
+    });
 
   groups.append('text')
     .attr('class', function(d) {
@@ -1183,7 +1952,14 @@ function rebuildGraph() {
     })
     .attr('text-anchor', 'middle')
     .attr('dy', '0.35em')
-    .attr('fill', function(d) { var c = getColor(d.colorKey); return c.textColor || '#352E2A'; })
+    .attr('fill', function(d) {
+      var orgNode = nodeMap.get(d.id);
+      if (orgNode && orgNode.customColor) {
+        var l = hexLuminance(orgNode.customColor);
+        return l > 0.45 ? '#352E2A' : '#fff';
+      }
+      var c = getColor(d.colorKey); return c.textColor || '#352E2A';
+    })
     .text(function(d) { return d.name; });
 
   // ---- drag ----
@@ -1227,6 +2003,43 @@ function rebuildGraph() {
 
   groups.on('click', function(event, d) {
     if (dragDist < 5) { dragDist = 999; handleNodeClick(d, event); }
+  });
+
+  groups.on('contextmenu', function(event, d) {
+    event.preventDefault();
+    dragDist = 999;
+    showContextMenu(d, event);
+  });
+
+  // Hover tooltip for course mode
+  var tooltipEl = document.getElementById('node-tooltip');
+  groups.on('mouseenter', function(event, d) {
+    clearTimeout(tooltipTimer);
+    var course = getCourseRootName(d.colorKey);
+    if (!course) return;
+    tooltipTimer = setTimeout(function() {
+      tooltipEl.querySelector('.nt-course').textContent = course;
+      var btn = tooltipEl.querySelector('.nt-enter');
+      btn.setAttribute('data-course', course);
+      // Position near mouse
+      tooltipEl.style.left = (event.clientX + 14) + 'px';
+      tooltipEl.style.top = (event.clientY - 8) + 'px';
+      tooltipEl.classList.add('show');
+    }, 250);
+  });
+  groups.on('mouseleave', function() {
+    clearTimeout(tooltipTimer);
+    // Delay hide so user can move mouse onto tooltip to click it
+    tooltipTimer = setTimeout(function() {
+      tooltipEl.classList.remove('show');
+    }, 300);
+  });
+  // Move tooltip with mouse while hovering
+  groups.on('mousemove', function(event) {
+    if (tooltipEl.classList.contains('show')) {
+      tooltipEl.style.left = (event.clientX + 14) + 'px';
+      tooltipEl.style.top = (event.clientY - 8) + 'px';
+    }
   });
 
   // ---- apply current transform ----
@@ -1602,9 +2415,26 @@ function sendMessage(text) {
     }
   }
 
-  // System prompt
+  // System prompt (with course mode support)
+  var systemContent = '你是一位严谨而有引导性的学习导师。严格使用以下Markdown格式回答：\n\n- 用 ### 标记小标题（如 ### 核心概念、### 举一反三）\n- 用 **文字** 标记所有关键概念、定义、重要结论进行加粗\n- 用数字列表（1. 2. 3.）列出步骤或要点\n- 用短横线列表（- ）列出性质、特点、注意事项\n- 回答涉及编程代码的问题时，必须先用 ### 思路分析 小标题从宏观层面分析解题方向和算法选择，用自然语言讲清楚"为什么这样做"，然后再用 ### 代码实现 小标题给出代码\n- 回答高等数学、线性代数、离散数学问题时，只做数学推演和公式推导，不写任何编程代码\n- 代码、英语例句可放入代码块（```language 换行 内容 换行 ```）中，每一类单独一个代码块\n- 代码中添加 // 注释说明（或 # 注释）\n- 段落之间用空行分隔\n- 强调逻辑：用"因为...所以..."、"首先...其次...最后..."展开\n- 结尾必须加 ### 举一反三 小标题，提供1-2个延伸思考问题\n\n不闲聊，直接进入主题。';
+
+  if (currentCourseMode) {
+    var courseExtras = {
+      'DSA': '\n\n【重要：当前处于数据结构与算法（DSA）课程模式】\n- 默认不使用 C++ STL 库（如 std::vector、std::stack、std::queue、std::map 等）\n- 所有数据结构（栈、队列、链表、树、图、哈希表等）请从零手动实现\n- 排序、查找等算法也请自行实现，不调用 STL 的 algorithm 库\n- 仅当用户输入中明确提到可以使用 STL 时，才使用 STL',
+      'C/C++': '\n\n【当前课程模式：C/C++】\n- 关注语言特性、指针、内存管理、编译原理\n- 代码示例使用 C/C++ 语言',
+      '高等数学': '\n\n【当前课程模式：高等数学】\n- 只做数学公式推演，不写任何编程代码',
+      '线性代数': '\n\n【当前课程模式：线性代数】\n- 只做数学推导，不写编程代码\n- 矩阵和向量相关概念要讲清几何意义',
+      '离散数学': '\n\n【当前课程模式：离散数学】\n- 注重逻辑推理和数学证明\n- 不写编程代码',
+      'CSAPP': '\n\n【当前课程模式：计算机系统（CSAPP）】\n- 关注底层硬件和系统原理\n- 代码示例使用 C 语言',
+      '四六级英语': '\n\n【当前课程模式：四六级英语】\n- 中英双语回答，关键术语标注英文\n- 语法解释附典型例句'
+    };
+    if (courseExtras[currentCourseMode]) {
+      systemContent += courseExtras[currentCourseMode];
+    }
+  }
+
   const messages = [
-    { role: 'system', content: '你是一位严谨而有引导性的学习导师。严格使用以下Markdown格式回答：\n\n- 用 ### 标记小标题（如 ### 核心概念、### 举一反三）\n- 用 **文字** 标记所有关键概念、定义、重要结论进行加粗\n- 用数字列表（1. 2. 3.）列出步骤或要点\n- 用短横线列表（- ）列出性质、特点、注意事项\n- 回答高等数学、线性代数、离散数学问题时，只做数学推演和公式推导，不写任何编程代码\n- 代码、英语例句可放入代码块（```language 换行 内容 换行 ```）中，每一类单独一个代码块\n- 代码中添加 // 注释说明（或 # 注释）\n- 段落之间用空行分隔\n- 强调逻辑：用"因为...所以..."、"首先...其次...最后..."展开\n- 结尾必须加 ### 举一反三 小标题，提供1-2个延伸思考问题\n\n不闲聊，直接进入主题。' },
+    { role: 'system', content: systemContent },
     ...history
   ];
 
@@ -1768,6 +2598,266 @@ overlay.addEventListener('click', function(e) {
   if (e.target === overlay) overlay.classList.remove('show');
 });
 
+// ===================== ADD NODE =====================
+function populateParentSelect() {
+  var sel = document.getElementById('add-parent-select');
+  // Keep first option "__root__"
+  sel.innerHTML = '<option value="__root__">作为新的根节点（学科）</option>';
+  var names = [];
+  walkTree(DATA, function(n, d) {
+    var prefix = '';
+    for (var i = 0; i < d; i++) prefix += '  ';
+    var label = d === 0 ? '[学科] ' : d === 1 ? '[章节] ' : '[知识点] ';
+    names.push({ value: n.id, label: prefix + label + n.name, depth: d });
+  });
+  for (var k = 0; k < names.length; k++) {
+    var opt = document.createElement('option');
+    opt.value = names[k].value;
+    opt.textContent = names[k].label;
+    sel.appendChild(opt);
+  }
+}
+
+document.getElementById('add-node-btn').addEventListener('click', function(e) {
+  e.stopPropagation();
+  populateParentSelect();
+  document.getElementById('add-node-name').value = '';
+  document.getElementById('add-node-leaves').value = '';
+  document.getElementById('add-node-overlay').classList.add('show');
+});
+
+document.getElementById('add-node-cancel').addEventListener('click', function() {
+  document.getElementById('add-node-overlay').classList.remove('show');
+});
+
+document.getElementById('add-node-overlay').addEventListener('click', function(e) {
+  if (e.target === this) this.classList.remove('show');
+});
+
+document.getElementById('add-node-save').addEventListener('click', function() {
+  var parentId = document.getElementById('add-parent-select').value;
+  var name = document.getElementById('add-node-name').value.trim();
+  var leavesRaw = document.getElementById('add-node-leaves').value.trim();
+
+  if (!name) { alert('请输入节点名称'); return; }
+
+  var newId = 'custom-' + Date.now();
+  var children = [];
+  if (leavesRaw) {
+    var lines = leavesRaw.split('\n');
+    for (var li = 0; li < lines.length; li++) {
+      var ln = lines[li].trim();
+      if (!ln) continue;
+      children.push({ id: newId + '-' + li, name: ln, children: [] });
+    }
+  }
+
+  var newNode = { id: newId, name: name, colorKey: null, children: children };
+
+  if (parentId === '__root__') {
+    // Add as new root subject
+    newNode.colorKey = name;
+    DATA.push(newNode);
+  } else {
+    // Find parent in DATA and add as child
+    var parent = findNodeInData(DATA, parentId);
+    if (parent) {
+      if (!parent.children) parent.children = [];
+      newNode.colorKey = parent.colorKey;
+      parent.children.push(newNode);
+      // Uncollapse parent so it becomes visible
+      collapsed.delete(parentId);
+    } else {
+      alert('找不到目标节点');
+      return;
+    }
+  }
+
+  // Update nodeMap
+  nodeMap.set(newId, newNode);
+  for (var ci = 0; ci < children.length; ci++) {
+    nodeMap.set(children[ci].id, children[ci]);
+  }
+
+  document.getElementById('add-node-overlay').classList.remove('show');
+  rebuildGraph();
+});
+
+// ---- AI auto-generate subtree ----
+document.getElementById('add-node-ai-btn').addEventListener('click', function() {
+  var name = document.getElementById('add-node-name').value.trim();
+  if (!name) { alert('请先输入节点名称'); return; }
+
+  var btn = this;
+  var statusEl = document.getElementById('add-node-ai-status');
+  var leavesEl = document.getElementById('add-node-leaves');
+  var parentId = document.getElementById('add-parent-select').value;
+  var isRoot = (parentId === '__root__');
+
+  // Build context-aware prompt
+  var prompt = isRoot
+    ? '请列出"' + name + '"这门课程的主要章节，每行一个章节名称。只输出章节名列表，不要序号、不要解释。'
+    : '请列出"' + name + '"这个主题下的主要知识点，每行一个知识点名称。只输出知识点列表，不要序号、不要解释。';
+
+  // Check API config
+  if (!apiConfig.key || !apiConfig.url) {
+    alert('请先在右下角设置中配置 API Key');
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = '生成中...';
+  statusEl.style.display = 'block';
+  statusEl.textContent = '正在 AI 搜索...';
+
+  var messages = [
+    { role: 'system', content: '你是一个教育知识库助手。用户要求你列出某个学科/主题的章节或知识点。你的回答必须每行一个条目，不要加序号编号，不要加解释，纯粹输出列表。' },
+    { role: 'user', content: prompt }
+  ];
+
+  fetch(apiConfig.url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + apiConfig.key
+    },
+    body: JSON.stringify({
+      model: apiConfig.model,
+      messages: messages,
+      stream: false,
+      temperature: 0.5,
+      max_tokens: 800
+    })
+  })
+  .then(function(resp) {
+    if (!resp.ok) throw new Error('API 返回 ' + resp.status);
+    return resp.json();
+  })
+  .then(function(json) {
+    var content = json.choices && json.choices[0] && json.choices[0].message
+      ? json.choices[0].message.content : '';
+    // Clean: remove markdown headers, number prefixes, empty lines
+    content = content.replace(/^#+\s*/gm, '');
+    content = content.replace(/^[\d]+[\.\、\s]+/gm, '');
+    content = content.replace(/^[-*]\s+/gm, '');
+    // Trim each line
+    var lines = content.split('\n').map(function(l) { return l.trim(); }).filter(function(l) { return l.length > 0; });
+    leavesEl.value = lines.join('\n');
+    statusEl.textContent = '已生成 ' + lines.length + ' 个条目';
+    setTimeout(function() { statusEl.style.display = 'none'; }, 2000);
+  })
+  .catch(function(err) {
+    statusEl.textContent = '生成失败: ' + err.message;
+    setTimeout(function() { statusEl.style.display = 'none'; }, 3000);
+  })
+  .finally(function() {
+    btn.disabled = false;
+    btn.textContent = 'AI 生成子树';
+  });
+});
+
+function findNodeInData(tree, id) {
+  if (!tree) return null;
+  for (var i = 0; i < tree.length; i++) {
+    if (tree[i].id === id) return tree[i];
+    if (tree[i].children && tree[i].children.length > 0) {
+      var found = findNodeInData(tree[i].children, id);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+// ===================== CONTEXT MENU =====================
+var ctxNode = null;
+var ctxMenu = document.getElementById('ctx-menu');
+
+function showContextMenu(d, event) {
+  ctxNode = d;
+  ctxMenu.style.display = 'block';
+  ctxMenu.style.left = Math.min(event.clientX, window.innerWidth - 160) + 'px';
+  ctxMenu.style.top = Math.min(event.clientY, window.innerHeight - 200) + 'px';
+}
+
+function hideContextMenu() {
+  ctxMenu.style.display = 'none';
+}
+
+// Helper: approximate luminance from hex
+function hexLuminance(hex) {
+  var r = parseInt(hex.slice(1,3), 16) / 255;
+  var g = parseInt(hex.slice(3,5), 16) / 255;
+  var b = parseInt(hex.slice(5,7), 16) / 255;
+  // sRGB linearize
+  function lin(c) { return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+// Delete node and its subtree from DATA
+function deleteSubtree(id) {
+  // Remove from root level
+  for (var i = DATA.length - 1; i >= 0; i--) {
+    if (DATA[i].id === id) { DATA.splice(i, 1); return; }
+  }
+  // Walk tree to find and remove from parent
+  function removeFromChildren(nodes) {
+    for (var j = nodes.length - 1; j >= 0; j--) {
+      if (nodes[j].id === id) { nodes.splice(j, 1); return true; }
+      if (nodes[j].children && nodes[j].children.length > 0) {
+        if (removeFromChildren(nodes[j].children)) return true;
+      }
+    }
+    return false;
+  }
+  removeFromChildren(DATA);
+}
+
+// Context menu item clicks
+ctxMenu.querySelector('.ctx-item[data-action="edit"]').addEventListener('click', function() {
+  hideContextMenu();
+  if (!ctxNode) return;
+  var orgNode = nodeMap.get(ctxNode.id);
+  if (!orgNode) return;
+  var newName = prompt('编辑节点名称', orgNode.name);
+  if (newName && newName.trim()) {
+    orgNode.name = newName.trim();
+    ctxNode.name = newName.trim();
+    rebuildGraph();
+  }
+});
+
+ctxMenu.querySelector('.ctx-item[data-action="delete"]').addEventListener('click', function() {
+  hideContextMenu();
+  if (!ctxNode) return;
+  if (!confirm('确定要删除"' + ctxNode.name + '"及其所有子树吗？此操作不可撤销。')) return;
+  deleteSubtree(ctxNode.id);
+  // Also remove from collapsed set
+  collapsed.delete(ctxNode.id);
+  rebuildGraph();
+});
+
+// Color swatch clicks
+var colorSwatches = ctxMenu.querySelectorAll('.ctx-color');
+for (var si = 0; si < colorSwatches.length; si++) {
+  colorSwatches[si].addEventListener('click', function() {
+    hideContextMenu();
+    if (!ctxNode) return;
+    var orgNode = nodeMap.get(ctxNode.id);
+    if (orgNode) {
+      orgNode.customColor = this.getAttribute('data-color');
+    }
+    rebuildGraph();
+  });
+}
+
+// Hide menu on outside click
+document.addEventListener('click', function(e) {
+  if (!ctxMenu.contains(e.target)) hideContextMenu();
+});
+document.addEventListener('contextmenu', function(e) {
+  if (!e.target.closest('.node-group')) hideContextMenu();
+});
+
 // ===================== INITIALIZATION =====================
 function init() {
   walkTree(DATA, function(n) {
@@ -1802,6 +2892,669 @@ updateClock();
 setInterval(updateClock, 1000);
 
 init();
+
+// ===================== RECORD BUBBLE & PAGE NAVIGATION =====================
+var recordBubble = document.getElementById('record-bubble');
+var recordOverlay = document.getElementById('record-overlay');
+var recordBackBtn = document.getElementById('rp-back-btn');
+var topBar = document.getElementById('top-bar');
+var app = document.getElementById('app');
+
+var bubbleDragging = false;
+var bubbleDragStart = { x: 0, y: 0 };
+var bubbleStartPos = { x: 0, y: 0 };
+var bubbleClickDist = 0;
+var bubbleDragged = false;
+
+function goToRecordPage() {
+  topBar.style.display = 'none';
+  app.style.display = 'none';
+  recordOverlay.classList.add('show');
+  // Also hide bubble when on record page
+  recordBubble.style.display = 'none';
+}
+
+function goToHomePage() {
+  topBar.style.display = '';
+  app.style.display = '';
+  recordOverlay.classList.remove('show');
+  recordBubble.style.display = '';
+}
+
+function onBubbleDown(e) {
+  if (e.button !== undefined && e.button !== 0) return;
+  bubbleDragging = true;
+  bubbleDragged = false;
+  bubbleClickDist = 0;
+  var cx = e.touches ? e.touches[0].clientX : e.clientX;
+  var cy = e.touches ? e.touches[0].clientY : e.clientY;
+  var rect = recordBubble.getBoundingClientRect();
+  bubbleDragStart = { x: cx, y: cy };
+  bubbleStartPos = { x: rect.left, y: rect.top };
+  recordBubble.classList.add('dragging');
+  e.preventDefault();
+}
+
+function onBubbleMove(e) {
+  if (!bubbleDragging) return;
+  var cx = e.touches ? e.touches[0].clientX : e.clientX;
+  var cy = e.touches ? e.touches[0].clientY : e.clientY;
+  bubbleClickDist = Math.abs(cx - bubbleDragStart.x) + Math.abs(cy - bubbleDragStart.y);
+  if (bubbleClickDist > 3) bubbleDragged = true;
+  var newLeft = bubbleStartPos.x + (cx - bubbleDragStart.x);
+  var newTop = bubbleStartPos.y + (cy - bubbleDragStart.y);
+  var size = 64;
+  newLeft = Math.max(0, Math.min(window.innerWidth - size, newLeft));
+  newTop = Math.max(0, Math.min(window.innerHeight - size, newTop));
+  recordBubble.style.right = 'auto';
+  recordBubble.style.bottom = 'auto';
+  recordBubble.style.left = newLeft + 'px';
+  recordBubble.style.top = newTop + 'px';
+}
+
+function onBubbleUp(e) {
+  if (!bubbleDragging) return;
+  bubbleDragging = false;
+  recordBubble.classList.remove('dragging');
+  if (!bubbleDragged) {
+    goToRecordPage();
+  }
+}
+
+recordBubble.addEventListener('mousedown', onBubbleDown);
+document.addEventListener('mousemove', onBubbleMove);
+document.addEventListener('mouseup', onBubbleUp);
+recordBubble.addEventListener('touchstart', onBubbleDown, { passive: false });
+document.addEventListener('touchmove', onBubbleMove, { passive: false });
+document.addEventListener('touchend', onBubbleUp);
+
+// Back button to return home
+recordBackBtn.addEventListener('click', function(e) {
+  e.stopPropagation();
+  goToHomePage();
+});
+
+// ===================== NOTEBOOK MANAGEMENT =====================
+var notebooks = [];
+var currentNbId = null;
+var pendingImageData = null;
+var nbIdCounter = 0;
+
+function generateNbId() { return 'nb_' + (++nbIdCounter); }
+function generateEntryId() { return 'entry_' + Date.now(); }
+
+// === Persistence: localStorage ===
+function saveNotebooks() {
+  try {
+    localStorage.setItem('learning-tool-notebooks', JSON.stringify(notebooks));
+    localStorage.setItem('learning-tool-nbCounter', String(nbIdCounter));
+  } catch(e) {}
+}
+(function initLoad() {
+  try {
+    var saved = localStorage.getItem('learning-tool-notebooks');
+    if (saved) notebooks = JSON.parse(saved);
+    var c = localStorage.getItem('learning-tool-nbCounter');
+    if (c !== null) nbIdCounter = parseInt(c) || 0;
+  } catch(e) {}
+})();
+
+// Render notebook list in sidebar
+function renderNbList() {
+  var listEl = document.getElementById('rp-nb-list');
+  if (!listEl) return;
+  listEl.innerHTML = '';
+  for (var i = 0; i < notebooks.length; i++) {
+    var nb = notebooks[i];
+    var div = document.createElement('div');
+    div.className = 'rp-nb-item' + (nb.id === currentNbId ? ' active' : '');
+    div.innerHTML =
+      '<span class="rp-nb-item-name">' + escapeHtml(nb.name) + '</span>' +
+      '<span class="rp-nb-item-type">' + escapeHtml(nb.type) + '</span>' +
+      '<button class="rp-nb-delete" data-id="' + nb.id + '">&times;</button>';
+    div.setAttribute('data-id', nb.id);
+    listEl.appendChild(div);
+
+    // Click to select
+    div.addEventListener('click', function(e) {
+      if (e.target.classList.contains('rp-nb-delete')) return;
+      selectNotebook(this.getAttribute('data-id'));
+    });
+    // Delete button
+    div.querySelector('.rp-nb-delete').addEventListener('click', function(e) {
+      e.stopPropagation();
+      var id = this.getAttribute('data-id');
+      if (confirm('确定删除这个笔记本及其所有内容？')) {
+        notebooks = notebooks.filter(function(n) { return n.id !== id; });
+        if (currentNbId === id) { currentNbId = null; }
+        saveNotebooks();
+        renderNbList();
+        renderContentArea();
+      }
+    });
+  }
+}
+
+// Select a notebook and show its content
+function selectNotebook(id) {
+  currentNbId = id;
+  renderNbList();
+  renderContentArea();
+}
+
+// Find notebook by ID
+function findNb(id) {
+  for (var i = 0; i < notebooks.length; i++) {
+    if (notebooks[i].id === id) return notebooks[i];
+  }
+  return null;
+}
+
+// Render the right content area
+function renderContentArea() {
+  var nb = findNb(currentNbId);
+  var emptyEl = document.getElementById('rp-content-empty');
+  var activeEl = document.getElementById('rp-content-active');
+  if (!nb) {
+    if (emptyEl) emptyEl.style.display = 'flex';
+    if (activeEl) activeEl.style.display = 'none';
+    return;
+  }
+  if (emptyEl) emptyEl.style.display = 'none';
+  if (activeEl) activeEl.style.display = 'flex';
+
+  document.getElementById('rp-nb-title').textContent = nb.name;
+  document.getElementById('rp-nb-type-badge').textContent = nb.type;
+
+  // Render entries
+  var entriesEl = document.getElementById('rp-entries');
+  entriesEl.innerHTML = '';
+  if (nb.entries.length === 0) {
+    entriesEl.innerHTML = '<div class="rp-entries-empty">还没有记录，在下方添加第一条</div>';
+  } else {
+    // Sort: starred first, then by time
+    var sorted = nb.entries.slice().sort(function(a, b) {
+      if ((a.starred || false) !== (b.starred || false)) return a.starred ? -1 : 1;
+      return a.time < b.time ? 1 : -1;
+    });
+    for (var i = 0; i < sorted.length; i++) {
+      var entry = sorted[i];
+      var div = document.createElement('div');
+      div.className = 'rp-entry-item';
+      div.setAttribute('data-entry-id', entry.id);
+      var title = getEntryTitle(entry);
+      var thumbHtml = entry.image
+        ? '<img src="' + entry.image + '" alt="" />'
+        : '&#9998;';
+      var starred = entry.starred || false;
+      div.innerHTML =
+        '<div class="rp-entry-thumb">' + thumbHtml + '</div>' +
+        '<div class="rp-entry-body">' +
+          '<div class="rp-entry-title">' + escapeHtml(title) + '</div>' +
+          '<div class="rp-entry-meta">' + escapeHtml(entry.time) + '</div>' +
+        '</div>' +
+        '<button class="rp-entry-star' + (starred ? ' starred' : '') + '" data-entry-id="' + entry.id + '" title="' + (starred ? '取消标记' : '标记为重点') + '">&#9733;</button>' +
+        '<button class="rp-entry-delete" data-entry-id="' + entry.id + '" title="删除">&times;</button>';
+      entriesEl.appendChild(div);
+
+      // Star toggle
+      var starBtn = div.querySelector('.rp-entry-star');
+      starBtn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        var eid = this.getAttribute('data-entry-id');
+        var en = nb.entries.filter(function(en) { return en.id === eid; })[0];
+        if (en) {
+          en.starred = !en.starred;
+          saveNotebooks();
+          renderContentArea();
+        }
+      });
+      // Delete entry
+      div.querySelector('.rp-entry-delete').addEventListener('click', function(e) {
+        e.stopPropagation();
+        var entryId = this.getAttribute('data-entry-id');
+        nb.entries = nb.entries.filter(function(en) { return en.id !== entryId; });
+        saveNotebooks();
+        renderContentArea();
+      });
+      // Click to edit modal
+      div.addEventListener('click', (function(entryData) {
+        return function(e) {
+          if (e.target.closest('.rp-entry-star') || e.target.closest('.rp-entry-delete')) return;
+          openEditModal(entryData);
+        };
+      })(entry));
+    }
+  }
+}
+
+// Extract title from entry (first line or first 30 chars of text)
+function getEntryTitle(entry) {
+  if (!entry.text) return '无标题';
+  var firstLine = entry.text.split('\n')[0].trim();
+  if (firstLine.length > 30) firstLine = firstLine.substring(0, 30) + '...';
+  return firstLine || '无标题';
+}
+
+// Simple HTML escape
+function escapeHtml(str) {
+  var div = document.createElement('div');
+  div.appendChild(document.createTextNode(str));
+  return div.innerHTML;
+}
+
+// Add notebook button: toggle create form
+document.getElementById('rp-add-nb-btn').addEventListener('click', function() {
+  var form = document.getElementById('rp-create-form');
+  form.style.display = form.style.display === 'none' ? 'flex' : 'none';
+  if (form.style.display === 'flex') {
+    document.getElementById('rp-create-name').value = '';
+    document.getElementById('rp-create-name').focus();
+  }
+});
+
+// Create notebook cancel
+document.getElementById('rp-create-cancel').addEventListener('click', function() {
+  document.getElementById('rp-create-form').style.display = 'none';
+});
+
+// Create notebook confirm
+document.getElementById('rp-create-confirm').addEventListener('click', function() {
+  var name = document.getElementById('rp-create-name').value.trim();
+  var type = document.getElementById('rp-create-type').value;
+  if (!name) return;
+  var nb = { id: generateNbId(), name: name, type: type, entries: [] };
+  notebooks.push(nb);
+  document.getElementById('rp-create-form').style.display = 'none';
+  saveNotebooks();
+  renderNbList();
+  selectNotebook(nb.id);
+});
+
+// Add entry to selected notebook
+document.getElementById('rp-add-entry-btn').addEventListener('click', function() {
+  var nb = findNb(currentNbId);
+  if (!nb) return;
+  var text = document.getElementById('rp-entry-text').value.trim();
+  if (!text && !pendingImageData) return;
+
+  var now = new Date();
+  var timeStr = String(now.getFullYear()) + '-' +
+    String(now.getMonth() + 1).padStart(2, '0') + '-' +
+    String(now.getDate()).padStart(2, '0') + ' ' +
+    String(now.getHours()).padStart(2, '0') + ':' +
+    String(now.getMinutes()).padStart(2, '0');
+
+  nb.entries.push({
+    id: generateEntryId(),
+    text: text,
+    image: pendingImageData,
+    time: timeStr,
+    starred: false
+  });
+
+  document.getElementById('rp-entry-text').value = '';
+  pendingImageData = null;
+  saveNotebooks();
+  renderContentArea();
+});
+
+// Image upload
+document.getElementById('rp-img-input').addEventListener('change', function(e) {
+  var file = e.target.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(ev) {
+    pendingImageData = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+// ===================== ENTRY EDIT MODAL =====================
+var editOverlay = document.getElementById('entry-edit-overlay');
+var editorEl = document.getElementById('em-editor');
+var currentEditingEntry = null;
+var currentEditingNb = null;
+
+// Toggle toolbar active state
+function updateToolbarState() {
+  var cmdMap = { 'em-tb-bold': 'bold', 'em-tb-italic': 'italic', 'em-tb-ul': 'underline' };
+  Object.keys(cmdMap).forEach(function(id) {
+    var btn = document.getElementById(id);
+    if (document.queryCommandState(cmdMap[id])) {
+      btn.classList.add('em-tb-active');
+    } else {
+      btn.classList.remove('em-tb-active');
+    }
+  });
+}
+
+function openEditModal(entry) {
+  currentEditingEntry = entry;
+  currentEditingNb = findNb(currentNbId);
+  if (!currentEditingNb) return;
+
+  editorEl.innerHTML = entry.text || '';
+  wrapEditorImages();
+  editOverlay.classList.add('show');
+  setTimeout(function() { editorEl.focus(); }, 100);
+}
+
+function closeEditModal() {
+  editOverlay.classList.remove('show');
+  currentEditingEntry = null;
+  currentEditingNb = null;
+}
+
+function saveEditModal() {
+  if (!currentEditingEntry || !currentEditingNb) return;
+  currentEditingEntry.text = editorEl.innerHTML;
+  saveNotebooks();
+  renderContentArea();
+  closeEditModal();
+}
+
+// Toolbar: bold, italic, underline
+document.getElementById('em-tb-bold').addEventListener('click', function() {
+  document.execCommand('bold', false, null);
+  editorEl.focus();
+  updateToolbarState();
+});
+document.getElementById('em-tb-italic').addEventListener('click', function() {
+  document.execCommand('italic', false, null);
+  editorEl.focus();
+  updateToolbarState();
+});
+document.getElementById('em-tb-ul').addEventListener('click', function() {
+  document.execCommand('underline', false, null);
+  editorEl.focus();
+  updateToolbarState();
+});
+editorEl.addEventListener('keyup', updateToolbarState);
+editorEl.addEventListener('click', updateToolbarState);
+
+// ---- Image insertion & management ----
+function wrapImage(img) {
+  if (img.parentNode && img.parentNode.classList.contains('em-img-wrapper')) return img.parentNode;
+  var wrapper = document.createElement('span');
+  wrapper.className = 'em-img-wrapper';
+  wrapper.contentEditable = 'false';
+  img.parentNode.insertBefore(wrapper, img);
+  wrapper.appendChild(img);
+  var handle = document.createElement('span');
+  handle.className = 'em-img-resize';
+  wrapper.appendChild(handle);
+  return wrapper;
+}
+
+function wrapEditorImages() {
+  var imgs = editorEl.querySelectorAll('img:not(.em-img-wrapper img)');
+  for (var i = 0; i < imgs.length; i++) {
+    wrapImage(imgs[i]);
+  }
+}
+
+function deselectAllImages() {
+  var selected = editorEl.querySelectorAll('.em-img-wrapper.em-img-selected');
+  for (var i = 0; i < selected.length; i++) {
+    selected[i].classList.remove('em-img-selected');
+  }
+  document.getElementById('em-tb-crop').style.display = 'none';
+}
+
+function selectImageWrapper(wrapper) {
+  deselectAllImages();
+  wrapper.classList.add('em-img-selected');
+  document.getElementById('em-tb-crop').style.display = '';
+}
+
+function insertImageAtCursor(dataUrl) {
+  editorEl.focus();
+  var wrapper = document.createElement('span');
+  wrapper.className = 'em-img-wrapper';
+  wrapper.contentEditable = 'false';
+  wrapper.innerHTML = '<img src="' + dataUrl + '" draggable="false" /><span class="em-img-resize"></span>';
+  var sel = window.getSelection();
+  if (sel.rangeCount > 0) {
+    var range = sel.getRangeAt(0);
+    range.insertNode(wrapper);
+    range.setStartAfter(wrapper);
+    range.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(range);
+  } else {
+    editorEl.appendChild(wrapper);
+  }
+}
+
+// Insert image button
+document.getElementById('em-tb-img').addEventListener('click', function() {
+  document.getElementById('em-img-input').click();
+});
+document.getElementById('em-img-input').addEventListener('change', function(e) {
+  var file = e.target.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(ev) {
+    insertImageAtCursor(ev.target.result);
+  };
+  reader.readAsDataURL(file);
+});
+
+// ---- Image drag, resize, selection ----
+var imgDragState = null; // { wrapper, type:'move'|'resize', startX, startY, startW, startH, startLeft, startTop }
+
+editorEl.addEventListener('mousedown', function(e) {
+  var wrapper = e.target.closest('.em-img-wrapper');
+  if (!wrapper) { deselectAllImages(); return; }
+
+  selectImageWrapper(wrapper);
+  var img = wrapper.querySelector('img');
+  if (!img) return;
+
+  var rect = wrapper.getBoundingClientRect();
+  if (e.target.closest('.em-img-resize')) {
+    // Resize
+    imgDragState = {
+      wrapper: wrapper, type: 'resize',
+      startX: e.clientX, startY: e.clientY,
+      startW: img.offsetWidth, startH: img.offsetHeight
+    };
+  } else {
+    // Move
+    imgDragState = {
+      wrapper: wrapper, type: 'move',
+      startX: e.clientX, startY: e.clientY,
+      startLeft: parseInt(wrapper.style.marginLeft) || 0,
+      startTop: parseInt(wrapper.style.marginTop) || 0
+    };
+  }
+  e.preventDefault();
+});
+
+document.addEventListener('mousemove', function(e) {
+  if (!imgDragState) return;
+  var dx = e.clientX - imgDragState.startX;
+  var dy = e.clientY - imgDragState.startY;
+  if (imgDragState.type === 'resize') {
+    var ratio = imgDragState.startW / Math.max(imgDragState.startH, 1);
+    var newW = Math.max(40, imgDragState.startW + dx);
+    var newH = newW / ratio;
+    var img = imgDragState.wrapper.querySelector('img');
+    img.style.width = newW + 'px';
+    img.style.height = newH + 'px';
+  } else if (imgDragState.type === 'move') {
+    imgDragState.wrapper.style.marginLeft = (imgDragState.startLeft + dx) + 'px';
+    imgDragState.wrapper.style.marginTop = (imgDragState.startTop + dy) + 'px';
+  }
+});
+
+document.addEventListener('mouseup', function() {
+  imgDragState = null;
+});
+
+// Click on editor to deselect
+editorEl.addEventListener('click', function(e) {
+  if (!e.target.closest('.em-img-wrapper')) deselectAllImages();
+});
+
+// ---- Crop functionality ----
+var cropState = null; // { imgEl, wrapper }
+var cropAreaDrag = null;
+
+document.getElementById('em-tb-crop').addEventListener('click', function() {
+  var sel = editorEl.querySelector('.em-img-wrapper.em-img-selected');
+  if (!sel) return;
+  var img = sel.querySelector('img');
+  if (!img || !img.src) return;
+  cropState = { imgEl: img, wrapper: sel };
+
+  var cropImg = document.getElementById('em-crop-img');
+  cropImg.src = img.src;
+  cropImg.onload = function() {
+    var nw = cropImg.naturalWidth;
+    var nh = cropImg.naturalHeight;
+    var area = document.getElementById('em-crop-area');
+    area.style.left = '10%'; area.style.top = '10%';
+    area.style.width = '80%'; area.style.height = '80%';
+  };
+  document.getElementById('em-crop-overlay').classList.add('show');
+});
+
+document.getElementById('em-crop-cancel').addEventListener('click', function() {
+  document.getElementById('em-crop-overlay').classList.remove('show');
+  cropState = null;
+});
+
+document.getElementById('em-crop-area').addEventListener('mousedown', function(e) {
+  cropAreaDrag = {
+    startX: e.clientX, startY: e.clientY,
+    startLeft: parseInt(this.style.left), startTop: parseInt(this.style.top),
+    startW: parseInt(this.style.width), startH: parseInt(this.style.height),
+    type: e.offsetX > parseInt(this.style.width) - 20 && e.offsetY > parseInt(this.style.height) - 20 ? 'resize' : 'move'
+  };
+  e.preventDefault(); e.stopPropagation();
+});
+
+document.addEventListener('mousemove', function(e) {
+  if (!cropAreaDrag) return;
+  var area = document.getElementById('em-crop-area');
+  var dx = e.clientX - cropAreaDrag.startX;
+  var dy = e.clientY - cropAreaDrag.startY;
+  if (cropAreaDrag.type === 'resize') {
+    area.style.width = Math.max(20, cropAreaDrag.startW + dx) + 'px';
+    area.style.height = Math.max(20, cropAreaDrag.startH + dy) + 'px';
+  } else {
+    area.style.left = Math.max(0, cropAreaDrag.startLeft + dx) + 'px';
+    area.style.top = Math.max(0, cropAreaDrag.startTop + dy) + 'px';
+  }
+});
+
+document.addEventListener('mouseup', function() { cropAreaDrag = null; });
+
+document.getElementById('em-crop-apply').addEventListener('click', function() {
+  if (!cropState) return;
+  var area = document.getElementById('em-crop-area');
+  var cropImg = document.getElementById('em-crop-img');
+  var scaleX = cropImg.naturalWidth / cropImg.offsetWidth;
+  var scaleY = cropImg.naturalHeight / cropImg.offsetHeight;
+  var sx = parseInt(area.style.left) * scaleX;
+  var sy = parseInt(area.style.top) * scaleY;
+  var sw = parseInt(area.style.width) * scaleX;
+  var sh = parseInt(area.style.height) * scaleY;
+
+  var canvas = document.createElement('canvas');
+  canvas.width = sw; canvas.height = sh;
+  var ctx = canvas.getContext('2d');
+  var img = new Image();
+  img.onload = function() {
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+    cropState.imgEl.src = canvas.toDataURL();
+    document.getElementById('em-crop-overlay').classList.remove('show');
+    cropState = null;
+  };
+  img.src = cropImg.src;
+});
+
+// Clear
+document.getElementById('em-tb-clear').addEventListener('click', function() {
+  if (confirm('确定清空所有内容？')) {
+    editorEl.innerHTML = '';
+    editorEl.focus();
+  }
+});
+
+// Save
+document.getElementById('em-tb-save').addEventListener('click', saveEditModal);
+
+// Close on X or overlay click
+document.getElementById('em-close-btn').addEventListener('click', closeEditModal);
+editOverlay.addEventListener('click', function(e) {
+  if (e.target === editOverlay) closeEditModal();
+});
+
+// === Course Mode: tooltip & indicator ===
+var tooltipEl = document.getElementById('node-tooltip');
+tooltipEl.addEventListener('mouseenter', function() {
+  clearTimeout(tooltipTimer);
+  tooltipEl.classList.add('show');
+});
+tooltipEl.addEventListener('mouseleave', function() {
+  clearTimeout(tooltipTimer);
+  tooltipEl.classList.remove('show');
+});
+tooltipEl.querySelector('.nt-enter').addEventListener('click', function() {
+  var course = this.getAttribute('data-course');
+  if (course) {
+    setCourseMode(course);
+    tooltipEl.classList.remove('show');
+  }
+});
+
+document.querySelector('#course-mode-indicator .cm-exit').addEventListener('click', exitCourseMode);
+
+// === Export / Import ===
+document.getElementById('rp-export-btn').addEventListener('click', function() {
+  var data = { notebooks: notebooks, nbIdCounter: nbIdCounter };
+  var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = 'learning-tool-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a); URL.revokeObjectURL(url);
+});
+
+document.getElementById('rp-import-btn').addEventListener('click', function() {
+  var input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json';
+  input.addEventListener('change', function() {
+    var file = this.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        var data = JSON.parse(e.target.result);
+        if (!data.notebooks || !Array.isArray(data.notebooks)) {
+          alert('无效的备份文件格式');
+          return;
+        }
+        if (!confirm('导入将覆盖当前所有笔记本数据，确定继续？')) return;
+        notebooks = data.notebooks;
+        nbIdCounter = data.nbIdCounter || 0;
+        currentNbId = null;
+        saveNotebooks();
+        renderNbList();
+        renderContentArea();
+      } catch (err) {
+        alert('文件解析失败：' + err.message);
+      }
+    };
+    reader.readAsText(file);
+  });
+  input.click();
+});
 
 })();
 </script>
