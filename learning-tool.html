@@ -4,47 +4,72 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Alien's Learning Tool</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
 <style>
 /* ===== RESET & BASE ===== */
 *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
 :root {
-  --bg: #E8EAF6;
-  --text: #4a4a4a;
-  --text-light: #888;
-  --glass: rgba(255,255,255,0.25);
-  --glass-border: rgba(255,255,255,0.4);
-  --glass-shadow: 0 8px 32px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.5);
+  --bg: #fff;
+  --text: #352E2A;
+  --text-light: rgba(53,46,42,0.45);
+  --glass: rgba(255,255,255,0.70);
+  --glass-border: rgba(235,222,198,0.45);
+  --glass-shadow: 0 8px 32px rgba(53,46,42,0.06), inset 0 1px 0 rgba(255,255,255,0.5);
   --glass-blur: blur(20px);
   --radius: 18px;
   --font: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  --panel-gap: 14px;
-  /* Material 50 palette */
-  --c-math: #FFEBEE;     --c-math-d: #E57373;
-  --c-linear: #EDE7F6;  --c-linear-d: #9575CD;
-  --c-discrete: #E3F2FD; --c-discrete-d: #64B5F6;
-  --c-dsa: #E0F2F1;      --c-dsa-d: #4DB6AC;
-  --c-cpp: #FFF3E0;      --c-cpp-d: #FFB74D;
-  --c-csapp: #F3E5F5;    --c-csapp-d: #BA68C8;
-  --c-english: #E8F5E9;  --c-english-d: #81C784;
-  --c-default: #F5F5F5;  --c-default-d: #9E9E9E;
-  --c-user: rgba(255,235,238,0.7);
-  --c-ai: rgba(227,242,253,0.65);
-  --c-accent: #546e7a;
+  --panel-gap: 28px;
+  /* Caramel palette — only #352E2A #EBDEC6 #B57743 + black/white */
+  --c-math: #fff;        --c-math-d: #B57743;
+  --c-linear: #EBDEC6;   --c-linear-d: #B57743;
+  --c-discrete: #B57743; --c-discrete-d: #352E2A;
+  --c-dsa: #fff;         --c-dsa-d: #B57743;
+  --c-cpp: #EBDEC6;      --c-cpp-d: #352E2A;
+  --c-csapp: #B57743;    --c-csapp-d: #352E2A;
+  --c-english: #fff;     --c-english-d: #B57743;
+  --c-default: #F5F5F5;  --c-default-d: #999;
+  --c-user: #fff;
+  --c-ai: #EBDEC6;
+  --c-accent: #B57743;
 }
 html, body { height:100%; }
 body {
   font-family: var(--font);
-  background: var(--bg);
+  background: none;
   color: var(--text);
   overflow: hidden;
   user-select: none;
   -webkit-user-select: none;
+  display: flex;
+  flex-direction: column;
 }
+
+/* ===== BACKGROUND — gradient composition ===== */
+.bg-base  { position:fixed; inset:0; background: linear-gradient(to bottom, #fff 20%, #EBDEC6 70%, #EBDEC6 80%, #B57743 100%); z-index:0; }
+.bg-dark  { position:fixed; bottom:7.2vh; right:6.2vw; width:36px; height:36px; background:#352E2A; z-index:0; }
+.bg-dot   { position:fixed; top:70vh; left:18vw; width:10px; height:10px; border-radius:50%; background:#B57743; opacity:0.5; z-index:0; }
+
+/* ===== HEADER BAR ===== */
+#top-bar {
+  position: relative; z-index: 10; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: space-between;
+  height: 80px; padding: 0 28px;
+  background: rgba(255,255,255,0.70);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(235,222,198,0.50);
+}
+#top-bar .top-left { display: flex; flex-direction: column; }
+#top-bar .top-title { font-size: 18px; font-weight: 700; color: var(--text); line-height: 1.3; }
+#top-bar .top-quote { font-size: 10px; color: var(--text-light); font-style: italic; line-height: 1.2; }
+#top-bar .top-right { text-align: right; display: flex; flex-direction: column; }
+#top-bar .top-time { font-size: 17px; font-weight: 600; color: var(--c-accent); font-variant-numeric: tabular-nums; }
+#top-bar .top-date { font-size: 11px; color: var(--text-light); }
 
 /* ===== APP LAYOUT ===== */
 #app {
   display: flex;
-  height: 100vh;
+  flex: 1;
   width: 100vw;
   padding: var(--panel-gap);
   gap: var(--panel-gap);
@@ -66,9 +91,9 @@ body {
 }
 .panel-header {
   padding: 14px 20px;
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 600;
-  color: var(--text);
+  color: var(--c-accent);
   border-bottom: 1px solid rgba(0,0,0,0.05);
   display: flex;
   align-items: center;
@@ -86,6 +111,7 @@ body {
 #tree-panel {
   flex: 3;
   min-width: 0;
+  background: rgba(235,222,198,0.30);
 }
 #tree-panel .panel-header { cursor: default; }
 #tree-container {
@@ -93,6 +119,8 @@ body {
   overflow: hidden;
   position: relative;
   cursor: grab;
+  background-image: radial-gradient(circle, rgba(0,0,0,0.08) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 #tree-container:active { cursor: grabbing; }
 #tree-container.dragging-node { cursor: grabbing; }
@@ -138,10 +166,9 @@ body {
 }
 .node-group { cursor: pointer; }
 .node-rect {
-  rx: 8;
-  ry: 8;
-  stroke-width: 1.5;
-  stroke-opacity: 0.4;
+  rx: 20;
+  ry: 20;
+  stroke: none;
 }
 .node-rect-subject { filter: drop-shadow(0 2px 4px rgba(0,0,0,0.08)); }
 .node-text {
@@ -155,10 +182,34 @@ body {
 .node-text-chapter { font-weight: 600; font-size: 11.5px; }
 .node-text-concept { font-weight: 400; font-size: 11px; }
 
+/* Parent node hover: glow + spring pop */
+.node-group.has-children:hover .node-rect {
+  filter: drop-shadow(0 3px 12px rgba(0,0,0,0.18));
+  animation: rectPop 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.node-group.has-children:hover .node-text {
+  animation: textPop 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes rectPop {
+  0%   { transform: scale(1); }
+  55%  { transform: scale(1.16); }
+  100% { transform: scale(1.08); }
+}
+@keyframes textPop {
+  0%   { transform: scale(1); }
+  55%  { transform: scale(1.1); }
+  100% { transform: scale(1.05); }
+}
+
 /* ===== RIGHT PANEL - CHAT ===== */
 #chat-panel {
   flex: 2;
   min-width: 320px;
+  background: rgba(255,255,255,0.45);
 }
 #chat-panel .panel-header button {
   background: none;
@@ -185,24 +236,35 @@ body {
 
 /* Chat bubbles */
 .msg {
-  max-width: 85%;
-  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: fit-content;
+  max-width: 66%;
+  padding: 10px 16px;
   border-radius: 14px;
   font-size: 14px;
-  line-height: 1.8;
+  line-height: 2.0;
   word-break: break-word;
   animation: msgIn 0.2s ease-out;
+  box-shadow: 0 1px 4px rgba(53,46,42,0.06);
 }
 @keyframes msgIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
 .msg.user {
   align-self: flex-end;
+  margin-right: 8%;
   background: var(--c-user);
   border-bottom-right-radius: 4px;
 }
 .msg.ai {
   align-self: flex-start;
+  margin-left: 8%;
   background: var(--c-ai);
   border-bottom-left-radius: 4px;
+}
+.msg-content {
+  user-select: text;
+  -webkit-user-select: text;
 }
 .msg-content strong {
   font-weight: 700;
@@ -227,7 +289,7 @@ body {
 }
 .msg-content li {
   font-size: 14px;
-  line-height: 1.8;
+  line-height: 2.0;
   margin-bottom: 3px;
 }
 .msg-content code {
@@ -237,6 +299,8 @@ body {
   font-family: 'Consolas', 'Courier New', monospace;
   font-size: 13px;
 }
+.msg-content .katex { font-size: 1.05em; }
+.msg-content .katex-display { margin: 8px 0; }
 /* Code / example card */
 .msg-content .code-card {
   background: #EEF5F8;
@@ -257,32 +321,34 @@ body {
 .msg-content .code-comment {
   color: #888;
 }
-/* 举一反三 section: smaller, dark gray */
-.msg-content .extend-block {
-  font-size: 12.5px;
+/* 举一反三 section: separate indented bubble */
+.msg.ai.extend-bubble {
+  margin-left: 10%;
+  max-width: 52%;
+  font-size: 12px;
+  padding: 8px 14px;
+  border-radius: 18px;
+  opacity: 0.92;
 }
-.msg-content .extend-block p,
-.msg-content .extend-block li {
-  color: #777;
-  margin-bottom: 4px;
-}
-.msg-content .extend-block .md-h4 {
-  font-size: 13px;
+.msg.ai.extend-bubble .md-h4 {
+  font-size: 12px;
   color: #7a7a7a;
-  border-bottom-color: rgba(0,0,0,0.04);
+  margin: 0 0 4px 0;
+  padding-bottom: 3px;
+  border-bottom: 1px solid rgba(0,0,0,0.05);
 }
-.msg-content .extend-block strong {
+.msg.ai.extend-bubble p {
+  margin-bottom: 4px;
+  color: #777;
+}
+.msg.ai.extend-bubble strong {
   font-size: 1em;
   color: #666;
-}
-.msg-content .extend-block code {
-  background: rgba(0,0,0,0.04);
-  font-size: 11.5px;
 }
 .msg .tstamp {
   font-size: 10px;
   color: var(--text-light);
-  margin-top: 4px;
+  margin-top: 2px;
   text-align: right;
 }
 .msg.ai .tstamp { text-align: left; }
@@ -476,6 +542,7 @@ body {
 #settings-modal .btn-ghost:hover { background: rgba(0,0,0,0.04); }
 
 /* Loading in chat */
+.msg-content { display: block; }
 .ai-loading .msg-content { display: flex; align-items: center; gap: 6px; min-height: 20px; }
 
 /* ===== RESPONSIVE ===== */
@@ -487,6 +554,23 @@ body {
 </style>
 </head>
 <body>
+
+<!-- ===== HEADER BAR ===== -->
+<div id="top-bar">
+  <div class="top-left">
+    <span class="top-title">Alien's Learning Tool</span>
+    <span class="top-quote">"Education is not the filling of a pail, but the lighting of a fire."</span>
+  </div>
+  <div class="top-right">
+    <span class="top-time" id="top-time">--:--:--</span>
+    <span class="top-date" id="top-date">----/--/--</span>
+  </div>
+</div>
+
+<!-- ===== BACKGROUND COMPOSITION ===== -->
+<div class="bg-base"></div>
+<div class="bg-dark"></div>
+<div class="bg-dot"></div>
 
 <!-- ===== MAIN APP ===== -->
 <div id="app">
@@ -563,6 +647,8 @@ body {
   </div>
 </div>
 
+<!-- KaTeX -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
 <!-- D3.js -->
 <script src="https://d3js.org/d3.v7.min.js"></script>
 <script>
@@ -571,14 +657,14 @@ body {
 
 // ===================== CONFIGURATION =====================
 const COLORS = {
-  '高等数学': { bg: '#FFEBEE', dark: '#E57373' },
-  '线性代数': { bg: '#EDE7F6', dark: '#9575CD' },
-  '离散数学': { bg: '#E3F2FD', dark: '#64B5F6' },
-  'DSA':     { bg: '#E0F2F1', dark: '#4DB6AC' },
-  'C/C++':   { bg: '#FFF3E0', dark: '#FFB74D' },
-  'CSAPP':   { bg: '#F3E5F5', dark: '#BA68C8' },
-  '四六级英语': { bg: '#E8F5E9', dark: '#81C784' },
-  '__default':{ bg: '#F5F5F5', dark: '#9E9E9E' }
+  '高等数学': { bg: '#fff', dark: '#B57743', textColor: '#352E2A' },
+  '线性代数': { bg: '#EBDEC6', dark: '#B57743', textColor: '#352E2A' },
+  '离散数学': { bg: '#B57743', dark: '#352E2A', textColor: '#fff' },
+  'DSA':     { bg: '#fff', dark: '#B57743', textColor: '#352E2A' },
+  'C/C++':   { bg: '#EBDEC6', dark: '#352E2A', textColor: '#352E2A' },
+  'CSAPP':   { bg: '#B57743', dark: '#352E2A', textColor: '#fff' },
+  '四六级英语': { bg: '#fff', dark: '#B57743', textColor: '#352E2A' },
+  '__default':{ bg: '#F5F5F5', dark: '#999', textColor: '#352E2A' }
 };
 function getColor(name) { return COLORS[name] || COLORS.__default; }
 
@@ -1076,7 +1162,9 @@ function rebuildGraph() {
   var groups = ng.selectAll('g')
     .data(nodes, function(d) { return d.id; })
     .join('g')
-    .attr('class', 'node-group')
+    .attr('class', function(d) {
+      return d.hasChildren ? 'node-group has-children' : 'node-group';
+    })
     .attr('data-id', function(d) { return d.id; })
     .attr('cursor', 'pointer');
 
@@ -1086,12 +1174,7 @@ function rebuildGraph() {
     .attr('height', function(d) { return computeNodeSize(d).h; })
     .attr('x', function(d) { return -computeNodeSize(d).w / 2; })
     .attr('y', function(d) { return -computeNodeSize(d).h / 2; })
-    .attr('fill', function(d) { var c = getColor(d.colorKey); return c.bg; })
-    .attr('stroke', function(d) {
-      var c = getColor(d.colorKey);
-      return d.depth === 0 ? c.dark : (d.hasChildren && !collapsed.has(d.id) ? c.dark : 'transparent');
-    })
-    .attr('stroke-width', function(d) { return d.depth === 0 ? 2 : 1; });
+    .attr('fill', function(d) { var c = getColor(d.colorKey); return c.bg; });
 
   groups.append('text')
     .attr('class', function(d) {
@@ -1100,6 +1183,7 @@ function rebuildGraph() {
     })
     .attr('text-anchor', 'middle')
     .attr('dy', '0.35em')
+    .attr('fill', function(d) { var c = getColor(d.colorKey); return c.textColor || '#352E2A'; })
     .text(function(d) { return d.name; });
 
   // ---- drag ----
@@ -1357,13 +1441,115 @@ function renderMarkdown(text) {
     result = result.replace('%%CB' + j + '%%', cardHtml);
   }
 
-  // ---- Pass 4: wrap 举一反三 section ----
-  var extIdx = result.indexOf('<h4 class="md-h4">举一反三</h4>');
-  if (extIdx >= 0) {
-    result = result.substring(0, extIdx) + '<div class="extend-block">' + result.substring(extIdx) + '</div>';
+  // ---- Pass 4: wrap 举一反三 section (flexible header matching) ----
+  var extMatch = result.match(/<h4 class="md-h4">([^<]*?举一反三[^<]*?)<\/h4>/);
+  if (extMatch) {
+    var extIdx = result.indexOf(extMatch[0]);
+    if (extIdx >= 0) {
+      result = result.substring(0, extIdx) + '<div class="extend-block">' + result.substring(extIdx) + '</div>';
+    }
   }
 
-  return result || html;
+  return renderLatex(result || html);
+}
+
+function renderLatex(html) {
+  if (typeof katex === 'undefined') return html;
+
+  // ---- Pass 0: protect code cards + <code> tags from LaTeX processing ----
+  var protectedBlocks = [];
+  html = html.replace(/<div class="code-card">[\s\S]*?<\/div>/g, function(m) {
+    var idx = protectedBlocks.length;
+    protectedBlocks.push(m);
+    return '%%KP' + idx + '%%';
+  });
+  html = html.replace(/<code>[^<]*<\/code>/g, function(m) {
+    var idx = protectedBlocks.length;
+    protectedBlocks.push(m);
+    return '%%KP' + idx + '%%';
+  });
+
+  // Display math: $$ ... $$
+  html = html.replace(/\$\$([\s\S]+?)\$\$/g, function(m, formula) {
+    if (!/[\\^_{}]/.test(formula)) return m;
+    try {
+      return katex.renderToString(formula.trim(), { displayMode: true, throwOnError: true });
+    } catch (e) { return m; }
+  });
+
+  // Inline math: $...$ (but not $$)
+  html = html.replace(/\$(?=[^$\d\s])([^$]{1,200})\$/g, function(m, formula) {
+    if (!/[\\^_{}]/.test(formula)) return m;
+    try {
+      return katex.renderToString(formula.trim(), { displayMode: false, throwOnError: true });
+    } catch (e) { return m; }
+  });
+
+  // LaTeX \begin{NAME}...\end{NAME} environments (e.g. \begin{pmatrix}, \begin{cases}, etc.)
+  html = html.replace(/(\\begin\{(\w+)\}[\s\S]*?\\end\{\2\})/g, function(m) {
+    try {
+      return katex.renderToString(m.trim(), { displayMode: true, throwOnError: true });
+    } catch (e) { return m; }
+  });
+
+  // LaTeX inline: \( ... \)
+  html = html.replace(/\\\(([^)]+(?:\([^)]*\)[^)]*)*)\\\)/g, function(m, formula) {
+    if (!/[\\^_{}]/.test(formula)) return m;
+    try {
+      return katex.renderToString(formula.trim(), { displayMode: false, throwOnError: true });
+    } catch (e) { return m; }
+  });
+
+  // LaTeX display: \[ ... \]
+  html = html.replace(/\\\[([\s\S]*?)\\\]/g, function(m, formula) {
+    if (!/[\\^_{}]/.test(formula)) return m;
+    try {
+      return katex.renderToString(formula.trim(), { displayMode: true, throwOnError: true });
+    } catch (e) { return m; }
+  });
+
+  // Restore protected blocks
+  for (var p = 0; p < protectedBlocks.length; p++) {
+    html = html.replace('%%KP' + p + '%%', protectedBlocks[p]);
+  }
+
+  return html;
+}
+
+function splitExtendBlock(html) {
+  var marker = '<div class="extend-block">';
+  var idx = html.indexOf(marker);
+  if (idx < 0) return { main: html, extend: '' };
+
+  var depth = 1;
+  var pos = idx + marker.length;
+  while (depth > 0 && pos < html.length) {
+    if (html.substring(pos, pos + 5) === '<div ') { depth++; pos += 5; }
+    else if (html.substring(pos, pos + 5) === '<div>') { depth++; pos += 5; }
+    else if (html.substring(pos, pos + 6) === '</div>') { depth--; if (depth === 0) break; pos += 6; }
+    else { pos++; }
+  }
+  if (depth !== 0) return { main: html, extend: '' };
+
+  var inner = html.substring(idx + marker.length, pos);
+  var main = html.substring(0, idx) + html.substring(pos + 6);
+  return { main: main, extend: inner };
+}
+
+function setMessageContent(text, contentEl, aiDiv) {
+  var rendered = renderMarkdown(text);
+  var parts = splitExtendBlock(rendered);
+  contentEl.innerHTML = parts.main;
+  aiDiv.setAttribute('data-raw', text);
+  return parts.extend;
+}
+
+function createExtendBubble(extendHtml) {
+  var div = document.createElement('div');
+  div.className = 'msg ai extend-bubble';
+  div.innerHTML = '<div class="msg-content">' + extendHtml + '</div>';
+  messagesEl.appendChild(div);
+  return div;
 }
 
 function buildCodeCard(raw) {
@@ -1418,7 +1604,7 @@ function sendMessage(text) {
 
   // System prompt
   const messages = [
-    { role: 'system', content: '你是一位严谨而有引导性的学习导师。严格使用以下Markdown格式回答：\n\n- 用 ### 标记小标题（如 ### 核心概念、### 代码实现、### 举一反三）\n- 用 **文字** 标记所有关键概念、定义、重要结论进行加粗\n- 用数字列表（1. 2. 3.）列出步骤或要点\n- 用短横线列表（- ）列出性质、特点、注意事项\n- 所有代码、英语例句、计算过程、手写推导都放入代码块（```language 换行 内容 换行 ```）中，每一类单独一个代码块\n- 代码中添加 // 注释说明（或 # 注释）\n- 段落之间用空行分隔\n- 强调逻辑：用"因为...所以..."、"首先...其次...最后..."展开\n- 结尾必须加 ### 举一反三 小标题，提供1-2个延伸思考问题\n\n不闲聊，直接进入主题。' },
+    { role: 'system', content: '你是一位严谨而有引导性的学习导师。严格使用以下Markdown格式回答：\n\n- 用 ### 标记小标题（如 ### 核心概念、### 举一反三）\n- 用 **文字** 标记所有关键概念、定义、重要结论进行加粗\n- 用数字列表（1. 2. 3.）列出步骤或要点\n- 用短横线列表（- ）列出性质、特点、注意事项\n- 回答高等数学、线性代数、离散数学问题时，只做数学推演和公式推导，不写任何编程代码\n- 代码、英语例句可放入代码块（```language 换行 内容 换行 ```）中，每一类单独一个代码块\n- 代码中添加 // 注释说明（或 # 注释）\n- 段落之间用空行分隔\n- 强调逻辑：用"因为...所以..."、"首先...其次...最后..."展开\n- 结尾必须加 ### 举一反三 小标题，提供1-2个延伸思考问题\n\n不闲聊，直接进入主题。' },
     ...history
   ];
 
@@ -1429,8 +1615,8 @@ function sendMessage(text) {
     // Demo mode
     setTimeout(() => {
       const demoResponse = getDemoResponse(msg);
-      contentEl.innerHTML = renderMarkdown(demoResponse);
-      aiDiv.setAttribute('data-raw', demoResponse);
+      var extendHtml = setMessageContent(demoResponse, contentEl, aiDiv);
+      if (extendHtml) createExtendBubble(extendHtml);
       tstampEl.textContent = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
       aiDiv.classList.remove('ai-loading');
       scrollToBottom();
@@ -1498,6 +1684,9 @@ async function callRealApi(messages, contentEl, tstampEl, aiDiv) {
         } catch (e) { /* skip malformed chunks */ }
       }
     }
+    // Split extend section into separate bubble
+    var extendHtml = setMessageContent(fullText, contentEl, aiDiv);
+    if (extendHtml) createExtendBubble(extendHtml);
   } catch (err) {
     console.error('API error:', err);
     // Try non-streaming fallback
@@ -1519,8 +1708,8 @@ async function callRealApi(messages, contentEl, tstampEl, aiDiv) {
         const json = await resp2.json();
         fullText = json.choices && json.choices[0] && json.choices[0].message
           ? json.choices[0].message.content : '';
-        contentEl.innerHTML = renderMarkdown(fullText);
-        aiDiv.setAttribute('data-raw', fullText);
+        var extendHtml2 = setMessageContent(fullText, contentEl, aiDiv);
+        if (extendHtml2) createExtendBubble(extendHtml2);
         aiDiv.classList.remove('ai-loading');
         scrollToBottom();
       } else {
@@ -1539,7 +1728,7 @@ async function callRealApi(messages, contentEl, tstampEl, aiDiv) {
 }
 
 function getDemoResponse(msg) {
-  return '（**演示模式**）当前未配置API Key，以下为格式示例。\n\n### 示例回答\n\n首先，来理解 **核心概念**。知识点之间的逻辑关系是关键——**因为**每个概念都是在前一个概念的基础上建立的，**所以**掌握基础至关重要。\n\n1. **第一步**：理解定义和基本性质\n2. **第二步**：通过例题加深理解\n3. **第三步**：总结规律与常见题型\n\n- **重要性质**：记住这个定理的充要条件\n- **常见误区**：不要混淆必要条件与充分条件\n\n### 代码示例\n\n```cpp\n#include <iostream>\nusing namespace std;\n\nint main() {\n    int sum = 0;  // 初始化累加变量\n    // 计算 1 到 100 的和\n    for (int i = 1; i <= 100; i++) {\n        sum += i;\n    }\n    cout << "Sum: " << sum << endl;\n    return 0;\n}\n```\n\n```\nEnglish Example:\nThe **essence** of this theorem is that...\nWe can **infer** from the condition that...\n```\n\n### 举一反三\n\n掌握了当前内容后，可以思考：如果条件发生变化，结论是否仍然成立？试着将这个思路应用到类似的问题中。\n\n你问的是："' + msg + '"';
+  return '（**演示模式**）当前未配置API Key，以下为格式示例。\n\n### 示例回答\n\n首先，来理解 **核心概念**。知识点之间的逻辑关系是关键——**因为**每个概念都是在前一个概念的基础上建立的，**所以**掌握基础至关重要。\n\n1. **第一步**：理解定义和基本性质\n2. **第二步**：通过例题加深理解\n3. **第三步**：总结规律与常见题型\n\n- **重要性质**：记住这个定理的充要条件\n- **常见误区**：不要混淆必要条件与充分条件\n\n### 代码示例\n\n```cpp\n#include <iostream>\nusing namespace std;\n\nint main() {\n    int sum = 0;  // 初始化累加变量\n    // 计算 1 到 100 的和\n    for (int i = 1; i <= 100; i++) {\n        sum += i;\n    }\n    cout << "Sum: " << sum << endl;\n    return 0;\n}\n```\n\n```\nEnglish Example:\nThe **essence** of this theorem is that...\nWe can **infer** from the condition that...\n```\n\n### 举一反三\n\n掌握了当前内容后，可以思考：$\\int_0^1 x^2 dx = \\frac{1}{3}$ 这个结果在更多维度下如何推广？试着将这个思路应用到类似的问题中。\n\n你问的是："' + msg + '"';
 }
 
 // Send button
@@ -1596,6 +1785,21 @@ function init() {
 
   rebuildGraph();
 }
+
+// ===================== CLOCK =====================
+function updateClock() {
+  var now = new Date();
+  var dEl = document.getElementById('top-date');
+  var tEl = document.getElementById('top-time');
+  if (dEl) dEl.textContent = String(now.getFullYear()) + '/' +
+    String(now.getMonth() + 1).padStart(2, '0') + '/' +
+    String(now.getDate()).padStart(2, '0');
+  if (tEl) tEl.textContent = String(now.getHours()).padStart(2, '0') + ':' +
+    String(now.getMinutes()).padStart(2, '0') + ':' +
+    String(now.getSeconds()).padStart(2, '0');
+}
+updateClock();
+setInterval(updateClock, 1000);
 
 init();
 
